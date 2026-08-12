@@ -16,6 +16,16 @@ The experience must keep the existing Personal Desktop composition, work without
 - Detail-page primary action: download the high-resolution original.
 - Failure behavior: use a dated local fallback image and clearly label it as a local fallback; never show a broken image.
 - Scope: no gallery history, favorites, accounts, image search, or manual category filtering.
+- Brand avatar: replace every Uriosh identity avatar with the supplied square portrait at `/Users/uriosh/Downloads/6db678ce-49b7-4452-ac79-157030e93a8f.jpeg`.
+
+## Uriosh Avatar Asset
+
+- Copy the supplied 400 × 400 JPEG into the site asset pipeline and export a 400 × 400 WebP at `/img/personal-desktop/avatar-uriosh.webp`.
+- Preserve the complete square composition during conversion; do not crop or retouch the source file.
+- Render the WebP with the existing circular masks and `object-fit: cover`, centered at `50% 50%`.
+- Replace only identity-avatar uses: homepage sidebar, mobile brand, homepage identity card, and shared inner-page brand.
+- Keep all landscape, article, project, music, moment, and daily-scene assets unchanged.
+- The source JPEG remains untouched in Downloads and is not copied into the repository after the WebP derivative is generated.
 
 ## Source Contract
 
@@ -125,6 +135,8 @@ The Wikimedia resolver lives in one small shared function module so metadata and
 - Function tests mock both Wikimedia API calls and cover success, missing template, unsupported media, upstream failure, and download streaming.
 - Template tests verify the homepage affordance and semantic `/scene/` route.
 - Browser verification covers:
+  - the supplied Uriosh portrait in the sidebar, mobile brand, identity card, and inner-page brand;
+  - centered circular crops without clipping the hat, hair, or shoulders at the accepted desktop and mobile sizes;
   - desktop hover/focus visibility;
   - mobile always-visible affordance;
   - homepage-to-detail navigation;
@@ -140,4 +152,3 @@ The Wikimedia resolver lives in one small shared function module so metadata and
 
 - Wikimedia Commons Picture of the Day: `https://commons.wikimedia.org/wiki/Commons:Picture_of_the_day`
 - MediaWiki Imageinfo API: `https://www.mediawiki.org/wiki/API:Imageinfo`
-

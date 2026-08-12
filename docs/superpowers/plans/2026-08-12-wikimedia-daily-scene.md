@@ -17,6 +17,89 @@
 - Do not add a gallery history, favorites, accounts, search, category filtering, framework, or animation dependency.
 - Keep `_config.butterfly.yml` untouched and uncommitted.
 - Preserve the current homepage composition, inner-page navigation, colors, typography, organic radii, and reduced-motion behavior.
+- Replace only Uriosh identity avatars with the supplied 400 × 400 portrait; do not alter content imagery.
+
+---
+
+### Task 0: Replace the Uriosh identity avatar
+
+**Files:**
+- Source input: `/Users/uriosh/Downloads/6db678ce-49b7-4452-ac79-157030e93a8f.jpeg`
+- Create: `source/img/personal-desktop/avatar-uriosh.webp`
+- Modify: `test/personal-desktop-template.test.js`
+- Modify: `test/personal-inner-template.test.js`
+- Modify: `scripts/lib/personal-desktop-template.js`
+- Modify: `scripts/lib/personal-inner-template.js`
+
+**Interfaces:**
+- Produces: `/img/personal-desktop/avatar-uriosh.webp`, exactly 400 × 400 pixels.
+- Consumed by: homepage mobile brand, homepage sidebar brand, homepage identity card, and shared inner-page brand.
+- Preserves: all existing circular masks, dimensions, shadows, hover motion, and alt-text semantics.
+
+- [ ] **Step 1: Add failing template assertions for the new asset path**
+
+Append to `test/personal-desktop-template.test.js`:
+
+```js
+test('uses the supplied Uriosh portrait for every homepage identity avatar', () => {
+  const html = renderHome(model);
+  const matches = html.match(/\/img\/personal-desktop\/avatar-uriosh\.webp/g) || [];
+  assert.equal(matches.length, 3);
+  assert.doesNotMatch(html, /avatar-mountain\.webp/);
+});
+```
+
+Append to `test/personal-inner-template.test.js`:
+
+```js
+test('uses the supplied Uriosh portrait in the shared inner-page brand', () => {
+  const html = render('about');
+  assert.match(html, /class="inner-brand"[\s\S]*avatar-uriosh\.webp/);
+  assert.doesNotMatch(html, /avatar-mountain\.webp/);
+});
+```
+
+- [ ] **Step 2: Run focused tests and verify RED**
+
+Run: `node --test test/personal-desktop-template.test.js test/personal-inner-template.test.js`
+
+Expected: FAIL because templates still reference `avatar-mountain.webp`.
+
+- [ ] **Step 3: Generate the WebP derivative without changing the source**
+
+Use the installed image tool to convert the supplied JPEG directly to a 400 × 400 WebP at quality 88:
+
+```bash
+sips -s format webp -s formatOptions 88 /Users/uriosh/Downloads/6db678ce-49b7-4452-ac79-157030e93a8f.jpeg --out source/img/personal-desktop/avatar-uriosh.webp
+sips -g pixelWidth -g pixelHeight -g format source/img/personal-desktop/avatar-uriosh.webp
+```
+
+Expected: `pixelWidth: 400`, `pixelHeight: 400`, `format: webp`. Do not copy the JPEG into the repository.
+
+- [ ] **Step 4: Replace the four template asset references**
+
+In `scripts/lib/personal-desktop-template.js`, replace all three identity-only occurrences of `/img/personal-desktop/avatar-mountain.webp` with `/img/personal-desktop/avatar-uriosh.webp`.
+
+In `scripts/lib/personal-inner-template.js`, replace the shared `.inner-brand` occurrence with the same new path.
+
+Do not change `identity-avatar-frame`, `.mobile-brand img`, `.brand-profile img`, or `.inner-brand img` styling unless browser QA demonstrates a crop defect.
+
+- [ ] **Step 5: Run focused tests and verify GREEN**
+
+Run: `node --test test/personal-desktop-template.test.js test/personal-inner-template.test.js`
+
+Expected: both template suites pass.
+
+- [ ] **Step 6: Visually inspect the generated asset before committing**
+
+Open `source/img/personal-desktop/avatar-uriosh.webp` at original detail. Confirm the portrait remains centered, the hat and both shoulders are visible, and no conversion artifact or unexpected crop was introduced.
+
+- [ ] **Step 7: Commit the avatar replacement**
+
+```bash
+git add source/img/personal-desktop/avatar-uriosh.webp test/personal-desktop-template.test.js test/personal-inner-template.test.js scripts/lib/personal-desktop-template.js scripts/lib/personal-inner-template.js
+git commit -m "feat: update Uriosh avatar"
+```
 
 ---
 
@@ -584,6 +667,7 @@ In the in-app Browser:
 - focus the link with keyboard and verify the same visible affordance;
 - verify the image source is `upload.wikimedia.org` when the API is available;
 - click the link and verify navigation to `/scene/?date=<today>`.
+- verify the new Uriosh portrait appears in the sidebar and identity card with centered circular crops and no clipped subject.
 
 - [ ] **Step 4: Verify the `/scene/` route and download**
 
@@ -592,6 +676,7 @@ At desktop and 390 × 844 mobile:
 - verify the full image is contained rather than cropped;
 - verify date, title, description, author, license, dimensions, source link, and download action;
 - verify the mobile action is visible without hover;
+- verify the new Uriosh portrait appears in the mobile brand and the shared inner-page brand without changing their layout dimensions;
 - activate the download link and assert a response with `Content-Disposition: attachment` for a remote image;
 - test an injected upstream failure and verify the page labels the local fallback and shows no broken image;
 - verify light/dark toggles, focus states, console errors, and reduced-motion CSS.
@@ -634,4 +719,3 @@ git commit -m "test: verify Wikimedia daily scene"
 ```
 
 Do not stage `_config.butterfly.yml`.
-
