@@ -1,50 +1,81 @@
-# Product Design QA
+# Product Design QA — Wikimedia Daily Scene
 
-- source visual truth:
-  - identity direction: `/var/folders/_w/f3ynkrt52v1f2zg1c4bd1k400000gn/T/codex-clipboard-8dc04831-098d-4339-b04c-03fc5dbad03e.png`
-  - article overlap report: `/var/folders/_w/f3ynkrt52v1f2zg1c4bd1k400000gn/T/codex-clipboard-c726f3f7-8a08-41bc-8766-5807d5301f15.png`
-- implementation screenshots:
-  - desktop homepage: `/Users/uriosh/D/Myself/blog/my-blog/docs/design-qa/micro-home-desktop-current.png`
-  - mobile homepage: `/Users/uriosh/D/Myself/blog/my-blog/docs/design-qa/micro-home-mobile-viewport.png`
-  - desktop article: `/Users/uriosh/D/Myself/blog/my-blog/docs/design-qa/micro-article-1486x1058.png`
-  - mobile article: `/Users/uriosh/D/Myself/blog/my-blog/docs/design-qa/micro-article-390x844.png`
-- combined comparisons:
-  - identity: `/Users/uriosh/D/Myself/blog/my-blog/docs/design-qa/micro-identity-source-vs-implementation.png`
-  - article: `/Users/uriosh/D/Myself/blog/my-blog/docs/design-qa/micro-article-source-vs-implementation.png`
-- viewport: 1486 × 1058 CSS px desktop; 390 × 844 requested mobile viewport (browser content captured at 375 × 812)
-- density: device scale factor 1; no density normalization was required
-- state: light-theme homepage and the real first article after animation settled
+**Findings**
 
-## Full-view comparison evidence
+No actionable P0/P1/P2 findings remain. The first visual comparison found no production defect, so no QA-driven code fix or second design-QA iteration was required.
 
-The homepage keeps the approved Personal Desktop composition and its fog-white, sage and charcoal art direction. The identity region is visibly smaller than the earlier version, the content hierarchy remains spacious, and no horizontal document overflow appears at desktop or mobile widths. The article masthead comparison shows the same asymmetric image/text structure as the source report while restoring independent vertical rows for taxonomy, title and metadata.
+**Evidence**
 
-## Focused region comparison evidence
+- Source visual truth:
+  - accepted homepage composition: `docs/design-qa/micro-home-desktop-current.png`
+  - existing inner-page desktop: `docs/design-qa/daily-scene-about-desktop-1486x1058-source.png`
+  - existing inner-page mobile: `docs/design-qa/daily-scene-about-mobile-source.png`
+- Browser-rendered implementation:
+  - homepage desktop/default: `docs/design-qa/daily-scene-home-desktop-1486x1058.png`
+  - homepage desktop/hover: `docs/design-qa/daily-scene-home-desktop-hover.png`
+  - homepage mobile: `docs/design-qa/daily-scene-home-mobile-390x844.png`
+  - scene desktop/remote: `docs/design-qa/daily-scene-scene-desktop-1486x1058.png`
+  - scene mobile/remote: `docs/design-qa/daily-scene-scene-mobile-remote.png`
+  - scene desktop/fallback: `docs/design-qa/daily-scene-scene-desktop-fallback.png`
+  - scene desktop/dark: `docs/design-qa/daily-scene-scene-desktop-dark-fallback.png`
+  - scene desktop/focus: `docs/design-qa/daily-scene-scene-desktop-focus.png`
+- Combined full-view comparisons:
+  - homepage: `docs/design-qa/daily-scene-home-source-vs-implementation.png`
+  - inner page desktop: `docs/design-qa/daily-scene-inner-source-vs-scene.png`
+  - inner page mobile: `docs/design-qa/daily-scene-mobile-source-vs-scene.png`
+- Focused regions:
+  - shared portrait crop: `docs/design-qa/daily-scene-inner-brand-focus-region.png`
+  - scene actions/focus: `docs/design-qa/daily-scene-actions-focus-region.png`
 
-- Identity: the source communicates a friendly introduction through a portrait and greeting; the implementation translates that into a smaller horizontal organic card with a real `/about/` destination. Hover raises the card by 5 px and reveals `了解更多` without adding continuous animation.
-- Music: previous/play/next controls become enabled after the QQ playlist loads; `下一首` changes the visible track without leaving the page. The explicit QQ link remains a secondary fallback for regional rights or parser failures.
-- Calendar: month navigation moved the embedded card from `2026/8/12 WED` to `2026/9`, date `2026年9月5日` became selected, and `回到今天` restored `2026/8/12 WED`.
-- Article: desktop DOM measurements were taxonomy bottom 290.875, title top 305.875/bottom 353.125 and metadata top 371.125; mobile measurements were taxonomy bottom 161, title top 171/bottom 205.945 and metadata top 218.945. Both states have zero overlap and zero horizontal overflow.
-- Console: no homepage or article application errors were observed; a Browser analytics network timeout was external to the prototype and did not affect rendering or interactions.
+**Viewport and normalization**
 
-## Required fidelity surfaces
+- Desktop source and implementation state: 1486 × 1058 CSS px, device scale factor 1. The in-app Browser's outer canvas stayed 1280 × 720, so a temporary non-repository same-origin QA frame rendered the application at the exact CSS viewport and scaled the capture to 996 × 709 px. The source and implementation were then fit into equal 740 × 527 px panels for comparison.
+- Mobile source and implementation state: 390 × 844 CSS px, device scale factor 1. The same QA frame scaled both captures equally to 332 × 718 px before comparison.
+- Content, route, date, theme and interaction states were matched before judging. The remote visual fixture was deterministic and returned a real `upload.wikimedia.org` JPEG URL through the real Function/client code paths.
 
-- Fonts and typography: the existing SF/PingFang system stack is preserved. The identity hierarchy is compact, the desktop article title fits on one line, and the mobile title wraps without colliding with metadata.
-- Spacing and layout rhythm: the identity height is 228 px on desktop and 238 px on mobile; the calendar is 205/215 px. Card silhouettes, gaps and desktop asymmetry remain consistent with the accepted direction.
-- Colors and visual tokens: the existing fog-white, charcoal and sage tokens remain consistent; no blue palette from the identity inspiration was copied.
-- Image quality and asset fidelity: all supplied landscape, pen, compass, project and moment raster assets remain sharp and deliberately masked; no placeholder, emoji or CSS-drawn visual replaced them.
-- Copy and content: `你好，我是 Uriosh。`, `了解更多`, music control labels, calendar actions and article metadata are truthful, readable and accessible.
+**Primary interactions and functional evidence**
 
-## Comparison history
+- Homepage at 1486 × 1058: document width equals viewport width; the existing grid, object positions and above-the-fold hierarchy remain intact. `.today-scene` hover changes the affordance from opacity `0` and translated scale to opacity `1` at its resting transform; moving away restores the restrained state. Keyboard focus produces the same visible affordance plus a 3 px focus ring after its 220 ms transition.
+- The homepage image resolved to `https://upload.wikimedia.org/.../JPEG_example_flower.jpg`; the dated link navigated to `/scene/?date=2026-08-13`.
+- Sidebar and identity portraits use `avatar-uriosh.webp`, `object-fit: cover` and centered `50% 50%` positioning. The desktop identity crop remains 128 × 128 px; the inner-page crop remains 42 × 42 px; the mobile brand keeps its existing slot.
+- `/scene/` remote state shows date, title, plain description, author, CC BY-SA 4.0 link, 10109 × 4542 px dimensions, Wikimedia source, and download action. The image uses `object-fit: contain` at desktop and 390 × 844 mobile, with no horizontal overflow.
+- The mobile download action is a visible full-width 44 px control without hover.
+- The deterministic remote download route returned status 200, `Content-Type: image/jpeg`, and `Content-Disposition: attachment; filename="uriosh-daily-scene-2026-08-13-jpeg-example-flower.jpg"`.
+- Injected upstream failure shows a complete 1400 × 700 local image, `网络不可用，已显示本地备用图片`, `本地备用图片`, a local download with filename, and no source link or broken image.
+- Light/dark toggles changed theme, button label, foreground and background tokens. Download focus showed a visible 3 px outline. The stylesheet contains the existing `prefers-reduced-motion: reduce` rule, reducing transitions and animations to `.001ms` and disabling smooth scrolling.
+- A fresh isolated `/scene/` tab reported no application console warnings or errors. Earlier MutationObserver messages came from reusing the instrumented QA frame and did not reproduce in the direct page tab.
 
-1. Earlier P1: the identity component was oversized and static. Fixed by reducing the component, making the entire surface a semantic `/about/` link, and adding restrained hover/focus feedback. The post-fix focused comparison shows the new compact silhouette.
-2. Earlier P1: the music capsule lacked previous/next controls. Fixed with three icon buttons, wrapped playlist navigation and playing-state preservation; browser verification confirmed both direction controls are enabled and track selection changes in place.
-3. Earlier P2: the calendar was visually inert. Fixed with previous month, next month, today and selectable date controls; browser verification confirmed navigation, selection and reset.
-4. Earlier P1: article taxonomy, title and metadata overlapped. Fixed by putting all three rows back into normal flow, allowing wrapping, and setting mobile-specific masthead sizing. Post-fix desktop and mobile measurements prove independent non-overlapping rows.
-5. Earlier P2: the first mobile identity implementation risked text clipping. Fixed with an explicit full-width flex item and safe text padding. Post-fix mobile capture shows a readable first screen with zero horizontal overflow.
+**Full-view comparison evidence**
 
-## Findings
+- Homepage: the accepted fog-white desktop composition, asymmetric grid, relative object proportions, organic silhouettes, and whitespace remain unchanged. Expected content changes are the user-supplied Uriosh portrait, the live date, and the Wikimedia image; they do not shift the layout.
+- Inner page: `/scene/` preserves `/about/` navigation dimensions, atmospheric background, centered heading system, SF/PingFang typography, sage/charcoal palette, organic card radii, border/shadow strength, and footer language. The gallery is deliberately taller because a full, credited image is the route's primary content.
+- Mobile: the `/about/` and `/scene/` captures share the same compact brand/nav bar, centered page heading and horizontal margins. The image, metadata and actions stack without clipping or overlap.
 
-No actionable P0/P1/P2 findings remain. P3 constraint: QQ playback still depends on regional rights and the third-party playlist parser; the UI provides a truthful error state and official QQ fallback.
+**Required fidelity surfaces**
+
+- Fonts and typography: existing SF Pro/PingFang/system families, weights, line heights and compact letter spacing are preserved. Dynamic English metadata wraps without collision; headings and small uppercase status text retain the established hierarchy.
+- Spacing and layout rhythm: desktop and mobile margins, navigation height, gallery padding, card gaps, organic radii, borders and shadows align with the inner-page system. No horizontal overflow, overlap or persistent-control clipping was found.
+- Colors and visual tokens: the gallery uses existing fog, charcoal, sage, line and surface variables in light and dark themes; contrast and semantic affordances remain coherent.
+- Image quality and asset fidelity: the real Wikimedia raster loads sharply and is contained rather than cropped; fallback and Uriosh portrait assets are complete, centered and free of broken-image states. No placeholder, CSS art, emoji or handcrafted replacement asset was introduced.
+- Copy and content: route heading, loading/remote/fallback status, download label, metadata labels and Wikimedia attribution are truthful and understandable as standalone content.
+
+**Comparison history**
+
+1. Pass 1 compared the accepted homepage source with the exact-viewport homepage implementation, and the existing `/about/` page with desktop/mobile `/scene/` captures. No P0/P1/P2 mismatch was found, so no production visual fix was applied.
+
+**Open Questions**
+
+- None blocking. Live Picture-of-the-Day availability still depends on Wikimedia networking; the verified local fallback is the intended constraint response.
+
+**Follow-up Polish**
+
+- P3: unusually low-resolution upstream images may show empty containment bars. This is preferable to cropping and preserves the full-image requirement.
+
+**Implementation Checklist**
+
+- [x] Desktop and mobile source captures opened and compared with rendered implementation.
+- [x] Homepage hover, pointer-away, keyboard focus, remote source, dated navigation and portraits verified.
+- [x] Scene metadata, contained image, mobile actions, download headers, fallback, themes, focus, console and reduced motion verified.
+- [x] No actionable P0/P1/P2 finding remains.
 
 final result: passed

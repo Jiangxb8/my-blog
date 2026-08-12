@@ -649,15 +649,15 @@ git commit -m "feat: add daily scene gallery"
 - Produces: desktop/mobile homepage and `/scene/` screenshots plus combined source/implementation comparisons.
 - Produces: `design-qa.md` ending exactly `final result: passed` or `final result: blocked`.
 
-- [ ] **Step 1: Capture the existing inner-page visual source before judging the new route**
+- [x] **Step 1: Capture the existing inner-page visual source before judging the new route**
 
 Use the in-app Browser at the same desktop and mobile viewports to capture the existing `/about/` page as the source for shared navigation, background, typography, radii, shadows, and spacing. Use the accepted homepage screenshot `docs/design-qa/micro-home-desktop-current.png` as the source for homepage composition preservation.
 
-- [ ] **Step 2: Run a local preview that exposes both static files and Functions**
+- [x] **Step 2: Run a local preview that exposes both static files and Functions**
 
 Run `npm run build`, then serve `public/` together with `functions/` using the available Cloudflare Pages local runtime. If Wrangler is unavailable, use a temporary non-repository Node preview process that delegates `/api/daily-scene*` requests to the real Function modules and serves `public/` unchanged. Do not add a production dependency solely for QA.
 
-- [ ] **Step 3: Verify the homepage interaction at 1486 × 1058**
+- [x] **Step 3: Verify the homepage interaction at 1486 × 1058**
 
 In the in-app Browser:
 
@@ -669,7 +669,7 @@ In the in-app Browser:
 - click the link and verify navigation to `/scene/?date=<today>`.
 - verify the new Uriosh portrait appears in the sidebar and identity card with centered circular crops and no clipped subject.
 
-- [ ] **Step 4: Verify the `/scene/` route and download**
+- [x] **Step 4: Verify the `/scene/` route and download**
 
 At desktop and 390 × 844 mobile:
 
@@ -681,7 +681,7 @@ At desktop and 390 × 844 mobile:
 - test an injected upstream failure and verify the page labels the local fallback and shows no broken image;
 - verify light/dark toggles, focus states, console errors, and reduced-motion CSS.
 
-- [ ] **Step 5: Run visual comparison and fix every P0/P1/P2 finding**
+- [x] **Step 5: Run visual comparison and fix every P0/P1/P2 finding**
 
 Create combined images that place:
 
@@ -690,7 +690,7 @@ Create combined images that place:
 
 Inspect both combined images. Record every finding with severity, location, evidence, impact, and fix. Apply fixes, recapture at the same viewport/state, and repeat until no actionable P0/P1/P2 remains.
 
-- [ ] **Step 6: Write the QA record**
+- [x] **Step 6: Write the QA record**
 
 Update `design-qa.md` with source paths, implementation paths, viewport and density, primary interactions tested, console results, full-view evidence, focused-region evidence, five required fidelity surfaces, comparison history, remaining P3 constraints, and exactly one final line:
 
@@ -698,7 +698,7 @@ Update `design-qa.md` with source paths, implementation paths, viewport and dens
 final result: passed
 ```
 
-- [ ] **Step 7: Run final verification**
+- [x] **Step 7: Run final verification**
 
 Run:
 
@@ -711,7 +711,7 @@ git status --short
 
 Expected: all tests pass, build exits 0, diff check is clean, and `_config.butterfly.yml` is the only unrelated unstaged file.
 
-- [ ] **Step 8: Commit QA evidence without the user config**
+- [x] **Step 8: Commit QA evidence without the user config**
 
 ```bash
 git add design-qa.md docs/design-qa/daily-scene-*.png docs/superpowers/plans/2026-08-12-wikimedia-daily-scene.md
