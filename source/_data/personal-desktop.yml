@@ -21,15 +21,20 @@ social:
     url: mailto:jiangxb0504@gmail.com
     icon: envelope-simple
   - label: 稀土掘金
-    url: ''
+    url: https://juejin.cn/user/2134597740270281
     icon: stack
   - label: ResearchGate
-    url: ''
+    url: https://www.researchgate.net/profile/Ruijie-Yao-2?ev=hdr_xprf
     icon: graduation-cap
 
 music:
-  src: ''
-  cover: ''
+  provider: qq
+  playlist_id: '4641294751'
+  share_url: https://c6.y.qq.com/base/fcgi-bin/u?__=sgk12msraVev
+  title: 华语 live
+  song_title: 晴天 (Live)
+  artist: 周杰伦
+  cover: /img/personal-desktop/music-live.jpg
 
 scenes:
   - src: /img/personal-desktop/today-scene.webp

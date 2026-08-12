@@ -67,21 +67,42 @@ function isLocalAsset(value) {
   return typeof value === 'string' && value.startsWith('/') && !value.startsWith('//');
 }
 
+function isHttpsUrl(value) {
+  try {
+    return new URL(String(value || '')).protocol === 'https:';
+  } catch (_error) {
+    return false;
+  }
+}
+
+function normalizeMusic(value = {}) {
+  const playlistId = String(value.playlist_id || '').trim();
+  const shareUrl = String(value.share_url || '').trim();
+  if (
+    value.provider !== 'qq'
+    || !/^\d{6,20}$/.test(playlistId)
+    || !isHttpsUrl(shareUrl)
+    || !isLocalAsset(value.cover)
+  ) return null;
+
+  return {
+    provider: 'qq',
+    playlistId,
+    shareUrl,
+    title: String(value.title || 'QQ 音乐歌单'),
+    songTitle: String(value.song_title || ''),
+    artist: String(value.artist || ''),
+    cover: value.cover
+  };
+}
+
 function buildHomeModel({ posts, config = {}, data = {}, now = new Date() }) {
   const publishedPosts = toArray(posts)
     .filter(post => post && post.published !== false && post.draft !== true)
     .map(normalizePost)
     .sort((left, right) => right.timestamp - left.timestamp);
 
-  const configuredMusic = data.music || {};
-  const music = isLocalAsset(configuredMusic.src) && isLocalAsset(configuredMusic.cover)
-    ? {
-        title: String(configuredMusic.title || ''),
-        artist: String(configuredMusic.artist || ''),
-        src: configuredMusic.src,
-        cover: configuredMusic.cover
-      }
-    : null;
+  const music = normalizeMusic(data.music);
 
   return {
     site: {

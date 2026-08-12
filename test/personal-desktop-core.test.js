@@ -5,8 +5,10 @@ const assert = require('node:assert/strict');
 
 const {
   nextSceneIndex,
+  sceneForDate,
   chooseRandomPath,
   formatCalendar,
+  buildMonthCalendar,
   resolveTheme,
   filterSearchEntries
 } = require('../source/js/personal-desktop-core');
@@ -16,6 +18,14 @@ test('scene shuffle wraps without repeating the current scene', () => {
   assert.equal(nextSceneIndex(0, 3), 1);
   assert.equal(nextSceneIndex(0, 1), 0);
   assert.equal(nextSceneIndex(0, 0), 0);
+});
+
+test('daily scene selection stays stable for a Beijing date key', () => {
+  const scenes = ['first', 'second', 'third'];
+
+  assert.equal(sceneForDate(scenes, '2026-08-12'), 'first');
+  assert.equal(sceneForDate(scenes, '2026-08-13'), 'second');
+  assert.equal(sceneForDate([], '2026-08-12'), undefined);
 });
 
 test('random walk selects an in-range path from a literal random value', () => {
@@ -32,6 +42,16 @@ test('calendar formats a Beijing date with two-digit month and day', () => {
     formatCalendar(new Date('2026-08-12T08:00:00+08:00'), 'Asia/Shanghai'),
     { month: '08', day: '12', weekday: 'WED' }
   );
+});
+
+test('month calendar returns a Monday-first six-week grid and marks today', () => {
+  const calendar = buildMonthCalendar(2026, 7, new Date('2026-08-12T08:00:00+08:00'));
+
+  assert.equal(calendar.label, '2026年8月');
+  assert.equal(calendar.cells.length, 42);
+  assert.deepEqual(calendar.cells.slice(0, 6).map(cell => cell.day), [27, 28, 29, 30, 31, 1]);
+  assert.equal(calendar.cells.find(cell => cell.isToday).day, 12);
+  assert.equal(calendar.cells.find(cell => cell.day === 1 && cell.inMonth).weekday, 5);
 });
 
 test('theme resolution prefers a valid saved choice and otherwise uses the system', () => {

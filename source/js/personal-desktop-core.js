@@ -11,6 +11,14 @@
     return (current + 1) % sceneCount;
   }
 
+  function sceneForDate(scenes, dateKey) {
+    if (!Array.isArray(scenes) || scenes.length === 0) return undefined;
+    const seed = String(dateKey || '')
+      .split('')
+      .reduce((total, character) => total + (/\d/.test(character) ? Number(character) : 0), 0);
+    return scenes[seed % scenes.length];
+  }
+
   function chooseRandomPath(paths, randomValue) {
     if (!Array.isArray(paths) || paths.length === 0) return '';
     const value = Number.isFinite(randomValue) ? randomValue : 0;
@@ -33,6 +41,32 @@
     };
   }
 
+  function buildMonthCalendar(year, monthIndex, today) {
+    const firstDay = new Date(year, monthIndex, 1);
+    const mondayOffset = (firstDay.getDay() + 6) % 7;
+    const todayDate = today instanceof Date ? today : new Date();
+    const cells = Array.from({ length: 42 }, (_value, index) => {
+      const date = new Date(year, monthIndex, index - mondayOffset + 1);
+      return {
+        day: date.getDate(),
+        monthIndex: date.getMonth(),
+        year: date.getFullYear(),
+        weekday: (date.getDay() + 6) % 7,
+        inMonth: date.getMonth() === monthIndex,
+        isToday: date.getFullYear() === todayDate.getFullYear()
+          && date.getMonth() === todayDate.getMonth()
+          && date.getDate() === todayDate.getDate()
+      };
+    });
+
+    return {
+      label: `${year}年${monthIndex + 1}月`,
+      year,
+      monthIndex,
+      cells
+    };
+  }
+
   function resolveTheme(savedTheme, systemPrefersDark) {
     if (savedTheme === 'light' || savedTheme === 'dark') return savedTheme;
     return systemPrefersDark ? 'dark' : 'light';
@@ -49,8 +83,10 @@
 
   return {
     nextSceneIndex,
+    sceneForDate,
     chooseRandomPath,
     formatCalendar,
+    buildMonthCalendar,
     resolveTheme,
     filterSearchEntries
   };

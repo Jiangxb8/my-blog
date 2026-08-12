@@ -40,12 +40,21 @@ const homeData = {
   routes: { writing: '/writing/' },
   social: [
     { label: 'GitHub', url: 'https://github.com/Jiangxb8' },
-    { label: 'ResearchGate', url: '' }
+    { label: '稀土掘金', url: 'https://juejin.cn/user/2134597740270281' },
+    { label: 'ResearchGate', url: 'https://www.researchgate.net/profile/Ruijie-Yao-2?ev=hdr_xprf' }
   ],
   scenes: [{ src: '/img/personal-desktop/today-scene.webp', alt: '雾色山湖' }],
   projects: [],
   moments: [],
-  music: { src: '', cover: '' }
+  music: {
+    provider: 'qq',
+    playlist_id: '4641294751',
+    share_url: 'https://c6.y.qq.com/base/fcgi-bin/u?__=sgk12msraVev',
+    title: '华语 live',
+    song_title: '晴天 (Live)',
+    artist: '周杰伦',
+    cover: '/img/personal-desktop/music-live.jpg'
+  }
 };
 
 const now = new Date('2026-08-12T08:00:00+08:00');
@@ -86,8 +95,37 @@ test('marks an external profile disabled when its URL is empty', () => {
   });
 });
 
-test('hides optional music when no local source is configured', () => {
+test('normalizes the approved QQ playlist without requiring a local audio file', () => {
   const model = buildHomeModel({ posts: [newestPost], config, data: homeData, now });
+
+  assert.deepEqual(model.music, {
+    provider: 'qq',
+    playlistId: '4641294751',
+    shareUrl: 'https://c6.y.qq.com/base/fcgi-bin/u?__=sgk12msraVev',
+    title: '华语 live',
+    songTitle: '晴天 (Live)',
+    artist: '周杰伦',
+    cover: '/img/personal-desktop/music-live.jpg'
+  });
+  assert.equal(model.social.find(link => link.label === '稀土掘金').enabled, true);
+  assert.equal(model.social.find(link => link.label === 'ResearchGate').enabled, true);
+});
+
+test('rejects unsupported music providers and unsafe playlist URLs', () => {
+  const model = buildHomeModel({
+    posts: [newestPost],
+    config,
+    data: {
+      ...homeData,
+      music: {
+        provider: 'unknown',
+        playlist_id: '4641294751',
+        share_url: 'javascript:alert(1)',
+        cover: '/img/personal-desktop/music-live.jpg'
+      }
+    },
+    now
+  });
 
   assert.equal(model.music, null);
 });
