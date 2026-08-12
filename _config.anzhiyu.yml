@@ -1,8 +1,8 @@
 menu:
   首页: / || anzhiyu-icon-house-chimney
-  归档: /archives/ || anzhiyu-icon-box-archive
-  分类: /categories/ || anzhiyu-icon-shapes
-  标签: /tags/ || anzhiyu-icon-tags
+  近期文章: /writing/ || anzhiyu-icon-box-archive
+  项目: /projects/ || anzhiyu-icon-cube
+  片刻: /moments/ || anzhiyu-icon-images
   友链: /links/ || anzhiyu-icon-link
   关于: /about/ || anzhiyu-icon-paper-plane
 
@@ -125,7 +125,7 @@ favicon: /img/favicon.svg
 
 # Avatar (头像)
 avatar:
-  img: https://avatars.githubusercontent.com/Jiangxb8
+  img: /img/personal-desktop/avatar-mountain.webp
   effect: false
 
 # Disable all banner image
