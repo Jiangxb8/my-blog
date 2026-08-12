@@ -2,7 +2,7 @@
 
 const { renderInnerPage, normalizeInnerPost } = require('./lib/personal-inner-template');
 
-const PAGE_ROUTES = ['writing', 'about', 'projects', 'moments', 'recommendations', 'links'];
+const PAGE_ROUTES = ['writing', 'about', 'projects', 'moments', 'recommendations', 'links', 'scene'];
 
 function flattenLinks(groups) {
   return (Array.isArray(groups) ? groups : []).flatMap(group => Array.isArray(group.link_list) ? group.link_list : []);
@@ -27,4 +27,3 @@ hexo.extend.generator.register('personal-desktop-inner-pages', function personal
     data: renderInnerPage({ ...context, route })
   }));
 });
-

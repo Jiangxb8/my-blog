@@ -14,7 +14,8 @@ const routes = {
   moments: '/moments/',
   recommendations: '/recommendations/',
   links: '/links/',
-  about: '/about/'
+  about: '/about/',
+  scene: '/scene/'
 };
 
 const social = [
@@ -129,4 +130,17 @@ test('uses the supplied Uriosh portrait in the shared inner-page brand', () => {
   const html = render('about');
   assert.match(html, /class="inner-brand"[\s\S]*avatar-uriosh\.webp/);
   assert.doesNotMatch(html, /avatar-mountain\.webp/);
+});
+
+test('renders the daily scene gallery with truthful attribution and download controls', () => {
+  const html = render('scene');
+  assert.match(html, /data-scene-gallery/);
+  assert.match(html, /data-scene-full/);
+  assert.match(html, /data-scene-title/);
+  assert.match(html, /data-scene-artist/);
+  assert.match(html, /data-scene-license/);
+  assert.match(html, /data-scene-source/);
+  assert.match(html, /data-scene-download/);
+  assert.match(html, /\/js\/personal-scene\.js/);
+  assert.match(html, /正在获取今日图片/);
 });

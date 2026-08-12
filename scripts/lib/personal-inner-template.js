@@ -6,7 +6,8 @@ const ROUTES = {
   moments: '/moments/',
   recommendations: '/recommendations/',
   links: '/links/',
-  about: '/about/'
+  about: '/about/',
+  scene: '/scene/'
 };
 
 const NAV = [
@@ -135,6 +136,27 @@ function renderLinks(page, links) {
   }).join('')}</div>`;
 }
 
+function renderScene() {
+  return `<section class="scene-gallery" data-scene-gallery aria-busy="true">
+    <div class="scene-gallery-status" role="status" aria-live="polite">正在获取今日图片</div>
+    <figure class="scene-gallery-figure">
+      <img data-scene-full src="/img/personal-desktop/today-scene.webp" alt="雾色山湖与松林">
+    </figure>
+    <div class="scene-gallery-meta">
+      <div class="scene-gallery-copy">
+        <time data-scene-date></time>
+        <h2 data-scene-title>今日一景</h2>
+        <p data-scene-description>正在读取图片说明。</p>
+        <dl><div><dt>作者</dt><dd data-scene-artist>—</dd></div><div><dt>许可</dt><dd><a data-scene-license>—</a></dd></div><div><dt>尺寸</dt><dd data-scene-dimensions>—</dd></div></dl>
+      </div>
+      <div class="scene-gallery-actions">
+        <a class="scene-download" data-scene-download href="/api/daily-scene/download">${icon('download-simple')}<span>下载高清原图</span></a>
+        <a class="scene-source" data-scene-source hidden target="_blank" rel="noopener noreferrer">${icon('arrow-up-right')}<span>查看 Wikimedia 来源</span></a>
+      </div>
+    </div>
+  </section>`;
+}
+
 function renderContent(route, page, context) {
   if (route === 'writing') return renderWriting(context.posts);
   if (route === 'about') return renderAbout(page, context.social);
@@ -142,6 +164,7 @@ function renderContent(route, page, context) {
   if (route === 'moments') return renderMoments(page);
   if (route === 'recommendations') return renderRecommendations(page);
   if (route === 'links') return renderLinks(page, context.links);
+  if (route === 'scene') return renderScene();
   return '';
 }
 
@@ -151,11 +174,13 @@ function renderInnerPage(context) {
   const page = context.pages?.[route] || { title: route === 'writing' ? '近期文章' : '记录', summary: route === 'writing' ? '按时间与主题整理的完整记录。' : '' };
   const site = context.site || {};
   const posts = toArray(context.posts).map(post => post?.date instanceof Date && post?.path?.startsWith('/') ? post : normalizeInnerPost(post));
-  const title = route === 'writing' ? '近期文章' : page.title;
-  const summary = route === 'writing' ? '按月份、年份与分类浏览完整记录。' : page.summary;
+  const title = route === 'writing' ? '近期文章' : route === 'scene' ? '今日一景' : page.title;
+  const summary = route === 'writing' ? '按月份、年份与分类浏览完整记录。' : route === 'scene' ? '每天从 Wikimedia Commons 打开一幅新的高清图像。' : page.summary;
+  const kicker = route === 'scene' ? 'URIOSH · DAILY SCENE' : `URIOSH · ${route.toUpperCase()}`;
+  const sceneScript = route === 'scene' ? '<script src="/js/personal-scene.js" defer></script>' : '';
   const canonical = `${String(site.url || 'https://uriosh.com').replace(/\/$/, '')}${routes[route]}`;
   const documentContext = { ...context, posts };
-  return `<!doctype html><html lang="zh-CN" data-personal-inner data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#eef3f2"><meta name="description" content="${escapeHtml(summary)}"><title>${escapeHtml(title)} · ${escapeHtml(site.title || 'Uriosh')}</title><link rel="canonical" href="${escapeHtml(canonical)}"><link rel="icon" href="/img/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/vendor/phosphor/regular/style.css"><link rel="stylesheet" href="/css/personal-inner.css"><script src="/js/personal-desktop-core.js" defer></script><script src="/js/personal-inner.js" defer></script></head><body><div class="inner-ambient" aria-hidden="true"></div>${renderNav(route, routes)}<main class="inner-stage"><header class="inner-page-heading"><span class="inner-kicker">URIOSH · ${escapeHtml(route.toUpperCase())}</span><h1>${escapeHtml(title)}</h1><p>${escapeHtml(summary)}</p></header>${renderContent(route, page, documentContext)}</main><footer class="inner-footer"><span>© 2026 Uriosh</span><a href="/">返回桌面</a></footer><dialog class="inner-search" id="inner-search"><form method="dialog"><header><h2>站内搜索</h2><button value="close" aria-label="关闭搜索">${icon('x')}</button></header><label>${icon('magnifying-glass')}<input type="search" aria-label="搜索关键词" placeholder="输入标题或关键词"></label><div class="inner-search-results" role="status"></div></form></dialog></body></html>`;
+  return `<!doctype html><html lang="zh-CN" data-personal-inner data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#eef3f2"><meta name="description" content="${escapeHtml(summary)}"><title>${escapeHtml(title)} · ${escapeHtml(site.title || 'Uriosh')}</title><link rel="canonical" href="${escapeHtml(canonical)}"><link rel="icon" href="/img/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/vendor/phosphor/regular/style.css"><link rel="stylesheet" href="/css/personal-inner.css"><script src="/js/personal-desktop-core.js" defer></script><script src="/js/personal-inner.js" defer></script>${sceneScript}</head><body><div class="inner-ambient" aria-hidden="true"></div>${renderNav(route, routes)}<main class="inner-stage"><header class="inner-page-heading"><span class="inner-kicker">${escapeHtml(kicker)}</span><h1>${escapeHtml(title)}</h1><p>${escapeHtml(summary)}</p></header>${renderContent(route, page, documentContext)}</main><footer class="inner-footer"><span>© 2026 Uriosh</span><a href="/">返回桌面</a></footer><dialog class="inner-search" id="inner-search"><form method="dialog"><header><h2>站内搜索</h2><button value="close" aria-label="关闭搜索">${icon('x')}</button></header><label>${icon('magnifying-glass')}<input type="search" aria-label="搜索关键词" placeholder="输入标题或关键词"></label><div class="inner-search-results" role="status"></div></form></dialog></body></html>`;
 }
 
 module.exports = { renderInnerPage, normalizeInnerPost, escapeHtml };

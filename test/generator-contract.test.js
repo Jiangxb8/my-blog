@@ -64,3 +64,8 @@ test('article masthead keeps labels, title and metadata in independent wrapping 
   assert.match(css, /#post-info \.post-title\s*\{[^}]*position:\s*static[^}]*overflow-wrap:\s*anywhere/s);
   assert.match(css, /#post-info #post-meta\s*\{[^}]*position:\s*static[^}]*width:\s*100%/s);
 });
+
+test('the inner page generator owns the scene route', () => {
+  const source = fs.readFileSync(path.join(path.resolve(__dirname, '..'), 'scripts/personal-inner-pages.js'), 'utf8');
+  assert.match(source, /PAGE_ROUTES\s*=\s*\[[^\]]*'scene'/s);
+});

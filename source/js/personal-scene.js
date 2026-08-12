@@ -1,0 +1,111 @@
+(function initPersonalScene() {
+  'use strict';
+
+  const gallery = document.querySelector('[data-scene-gallery]');
+  const core = window.PersonalDesktopCore;
+  if (!gallery || !core) return;
+
+  const image = gallery.querySelector('[data-scene-full]');
+  const status = gallery.querySelector('.scene-gallery-status');
+  const title = gallery.querySelector('[data-scene-title]');
+  const description = gallery.querySelector('[data-scene-description]');
+  const artist = gallery.querySelector('[data-scene-artist]');
+  const license = gallery.querySelector('[data-scene-license]');
+  const dimensions = gallery.querySelector('[data-scene-dimensions]');
+  const date = gallery.querySelector('[data-scene-date]');
+  const download = gallery.querySelector('[data-scene-download]');
+  const source = gallery.querySelector('[data-scene-source]');
+  const requestedDate = new URLSearchParams(window.location.search).get('date');
+
+  function validDateKey(value) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value || '')) return false;
+    const parsed = new Date(`${value}T00:00:00+08:00`);
+    return !Number.isNaN(parsed.getTime()) && core.formatDateKey(parsed, 'Asia/Shanghai') === value;
+  }
+
+  function safeRemoteUrl(value) {
+    try { return new URL(value).protocol === 'https:'; } catch (_error) { return false; }
+  }
+
+  function setLink(link, href) {
+    if (safeRemoteUrl(href)) link.href = href;
+    else link.removeAttribute('href');
+  }
+
+  function finish(message) {
+    gallery.setAttribute('aria-busy', 'false');
+    status.textContent = message;
+  }
+
+  function showFallback(dateKey) {
+    date.textContent = dateKey;
+    license.textContent = '本地备用图片';
+    license.removeAttribute('href');
+    download.querySelector('span').textContent = '下载备用原图';
+    source.hidden = true;
+    source.removeAttribute('href');
+    finish('网络不可用，已显示本地备用图片');
+  }
+
+  function preload(url) {
+    const nextImage = new Image();
+    nextImage.src = url;
+    if (typeof nextImage.decode === 'function') return nextImage.decode();
+    if (nextImage.complete) return Promise.resolve();
+    return new Promise((resolve, reject) => {
+      nextImage.addEventListener('load', resolve, { once: true });
+      nextImage.addEventListener('error', reject, { once: true });
+    });
+  }
+
+  const dateKey = validDateKey(requestedDate)
+    ? requestedDate
+    : core.formatDateKey(new Date(), 'Asia/Shanghai');
+  const encodedDate = encodeURIComponent(dateKey);
+  const apiUrl = `/api/daily-scene?date=${encodedDate}`;
+  const downloadUrl = `/api/daily-scene/download?date=${encodedDate}`;
+  download.href = downloadUrl;
+  date.textContent = dateKey;
+
+  fetch(apiUrl)
+    .then(response => {
+      if (!response.ok) throw new Error('Daily scene request failed');
+      return response.json();
+    })
+    .then(payload => {
+      const scene = core.normalizeDailyScenePayload(payload);
+      if (!scene) throw new Error('Invalid daily scene payload');
+      return preload(scene.previewUrl).then(() => scene);
+    })
+    .then(scene => {
+      image.src = scene.previewUrl;
+      image.alt = scene.title;
+      title.textContent = scene.title;
+      description.textContent = scene.description || scene.title;
+      artist.textContent = scene.artist || 'Wikimedia Commons contributor';
+      dimensions.textContent = scene.width && scene.height ? `${scene.width} × ${scene.height} px` : '—';
+      date.textContent = scene.date;
+
+      if (scene.isFallback) {
+        license.textContent = '本地备用图片';
+        license.removeAttribute('href');
+        download.querySelector('span').textContent = '下载备用原图';
+        source.hidden = true;
+        source.removeAttribute('href');
+        finish('网络不可用，已显示本地备用图片');
+        return;
+      }
+
+      license.textContent = scene.licenseName || '许可信息请见来源页';
+      setLink(license, scene.licenseUrl);
+      if (safeRemoteUrl(scene.sourcePage)) {
+        source.href = scene.sourcePage;
+        source.hidden = false;
+      } else {
+        source.hidden = true;
+        source.removeAttribute('href');
+      }
+      finish('已载入 Wikimedia 每日图片');
+    })
+    .catch(() => showFallback(dateKey));
+}());
