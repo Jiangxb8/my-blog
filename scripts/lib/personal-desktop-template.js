@@ -65,11 +65,10 @@ function renderSocialLink(link) {
 
 function renderMusic(music) {
   if (!music) return '';
-  return `<section class="music-capsule" aria-label="音乐播放器">
+  return `<section class="music-capsule" aria-label="QQ 音乐歌单" data-provider="${escapeHtml(music.provider)}" data-playlist-id="${escapeHtml(music.playlistId)}">
     <img class="music-cover" src="${escapeHtml(safeUrl(music.cover))}" alt="" width="72" height="72">
-    <div class="music-copy"><strong>${escapeHtml(music.title)}</strong><span>${escapeHtml(music.artist)}</span><span class="music-progress" aria-hidden="true"><i></i></span></div>
-    <button class="round-control music-toggle" type="button" aria-label="播放 ${escapeHtml(music.title)}">${icon('play-fill')}</button>
-    <audio preload="none" src="${escapeHtml(safeUrl(music.src))}"></audio>
+    <div class="music-copy"><span class="music-kicker">正在听</span><strong>${escapeHtml(music.songTitle || music.title)}</strong><span>${escapeHtml(music.artist)}</span><span class="music-progress" aria-hidden="true"><i></i></span></div>
+    <a class="round-control music-toggle" href="${escapeHtml(safeUrl(music.shareUrl))}" target="_blank" rel="noopener noreferrer" aria-label="在 QQ 音乐播放 ${escapeHtml(music.songTitle || music.title)}">${icon('play-fill')}</a>
   </section>`;
 }
 
@@ -98,14 +97,13 @@ function renderMoments(moments, routes) {
 
 function renderLatest(latest, routes) {
   if (!latest) {
-    return `<section class="latest-article desktop-object is-empty"><span class="eyebrow">最新文章</span><h2>新的记录正在路上</h2><a class="article-arrow" href="${escapeHtml(safeUrl(routes.writing))}" aria-label="浏览近期文章">${icon('arrow-right')}</a></section>`;
+    return `<a class="latest-article desktop-object is-empty" href="${escapeHtml(safeUrl(routes.writing))}"><span class="eyebrow">最新文章</span><h2>新的记录正在路上</h2></a>`;
   }
 
   return `<article class="latest-article desktop-object">
     <a class="latest-link" href="${escapeHtml(safeUrl(latest.path))}" aria-label="阅读：${escapeHtml(latest.title)}">
       <span class="latest-copy"><span class="eyebrow">最新文章</span><span class="article-category">${escapeHtml(latest.category)}</span><h2>${escapeHtml(latest.title)}</h2><time datetime="${escapeHtml(latest.date.replaceAll('.', '-'))}">${escapeHtml(latest.date)}</time></span>
       <img class="article-cover" src="${escapeHtml(safeUrl(latest.cover, '/img/personal-desktop/article-pen.webp'))}" alt="" width="720" height="460">
-      <span class="article-arrow" aria-hidden="true">${icon('arrow-right')}</span>
     </a>
   </article>`;
 }
@@ -172,34 +170,29 @@ function renderHome(model) {
 
       <section class="today-scene desktop-object" aria-labelledby="today-label">
         <div class="scene-backdrop" aria-hidden="true"></div>
-        <a class="scene-frame" href="${escapeHtml(safeUrl(routes.moments))}">
+        <div class="scene-frame">
           <span class="scene-label" id="today-label">今日一景 · <time class="scene-date">08.12</time></span>
           <img class="scene-image" src="${escapeHtml(safeUrl(scene.src))}" alt="${escapeHtml(scene.alt)}" width="800" height="470">
-        </a>
-        ${scenes.length > 1 ? `<button class="scene-shuffle round-control" type="button" aria-label="换一张今日一景">${icon('shuffle')}</button>` : ''}
+        </div>
       </section>
 
       ${renderMusic(model.music)}
 
-      <section class="date-disc desktop-object" aria-label="今天的日期">
+      <button class="date-disc desktop-object" type="button" aria-label="打开月历" aria-haspopup="dialog" aria-controls="home-calendar">
         <span class="date-month">08</span><span class="date-day">12</span><span class="date-weekday">WED</span>
-      </section>
+      </button>
 
       <section class="identity-object desktop-object" aria-labelledby="identity-heading">
-        <span class="identity-dot" aria-hidden="true"></span>
         <img class="identity-avatar" src="/img/personal-desktop/avatar-mountain.webp" alt="" width="180" height="180">
         <div class="identity-note"><h1 id="identity-heading">${escapeHtml(identity.heading)}</h1><p>${escapeHtml(identity.summary)}</p></div>
-        <span class="identity-location">${icon('map-pin')} ${escapeHtml(identity.location)} · ${escapeHtml(identity.status)}</span>
       </section>
 
       ${renderLatest(model.latest, routes)}
       ${renderProjects(projects, routes)}
 
-      <section class="wander-object desktop-object" aria-labelledby="wander-title">
-        <span class="object-label" id="wander-title">随机漫游</span>
+      <section class="wander-object desktop-object">
         <button class="wander-button" type="button"${articlePaths.length ? '' : ' disabled'} aria-label="随机阅读一篇文章">
           <img src="/img/personal-desktop/compass.webp" alt="" width="220" height="220" loading="lazy">
-          <span class="wander-arrow">${icon('arrow-right')}</span>
         </button>
       </section>
 
@@ -213,6 +206,18 @@ function renderHome(model) {
       <label class="search-field">${icon('magnifying-glass')}<input type="search" name="query" autocomplete="off" placeholder="输入标题或关键词" aria-label="搜索关键词"></label>
       <div class="search-results" role="status" aria-live="polite"><p>输入关键词开始搜索。</p></div>
     </form>
+  </dialog>
+  <dialog class="home-calendar" id="home-calendar">
+    <div class="calendar-panel">
+      <header>
+        <button class="icon-control calendar-previous" type="button" aria-label="上一个月">${icon('caret-left')}</button>
+        <div><span class="eyebrow">月历</span><h2 data-calendar-label>2026年8月</h2></div>
+        <button class="icon-control calendar-next" type="button" aria-label="下一个月">${icon('caret-right')}</button>
+      </header>
+      <div class="calendar-weekdays" aria-hidden="true"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div>
+      <div class="calendar-grid" data-calendar-grid aria-label="月份日期"></div>
+      <footer><button class="calendar-today" type="button">回到今天</button><button class="calendar-close" type="button">关闭</button></footer>
+    </div>
   </dialog>
   <script type="application/json" id="personal-desktop-data">${runtimeData}</script>
 </body>

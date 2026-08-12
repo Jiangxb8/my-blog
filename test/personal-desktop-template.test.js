@@ -24,7 +24,7 @@ const model = {
   },
   social: [
     { label: 'GitHub', url: 'https://github.com/Jiangxb8', enabled: true, icon: 'github-logo' },
-    { label: 'ResearchGate', url: '', enabled: false, icon: 'graduation-cap' }
+    { label: 'ResearchGate', url: 'https://www.researchgate.net/profile/Ruijie-Yao-2?ev=hdr_xprf', enabled: true, icon: 'graduation-cap' }
   ],
   scenes: [{ src: '/img/personal-desktop/today-scene.webp', alt: '雾色山湖与松林' }],
   projects: [{
@@ -33,7 +33,15 @@ const model = {
     image: '/img/personal-desktop/project-botanical.webp'
   }],
   moments: [{ src: '/img/personal-desktop/moment-lake.webp', alt: '湖边的安静片刻' }],
-  music: null,
+  music: {
+    provider: 'qq',
+    playlistId: '4641294751',
+    shareUrl: 'https://c6.y.qq.com/base/fcgi-bin/u?__=sgk12msraVev',
+    title: '华语 live',
+    songTitle: '晴天 (Live)',
+    artist: '周杰伦',
+    cover: '/img/personal-desktop/music-live.jpg'
+  },
   latest: {
     title: '给互联网留下一点痕迹',
     path: '/2026/05/21/%E6%88%91%E7%9A%84%E7%AC%AC%E4%B8%80%E7%AF%87%E5%8D%9A%E5%AE%A2/',
@@ -56,36 +64,45 @@ test('renders the approved content hierarchy as semantic landmarks', () => {
   assert.match(html, /href="\/moments\/"/);
 });
 
-test('renders enabled and missing profile URLs with truthful states', () => {
+test('renders enabled profile URLs with truthful external states', () => {
   const html = renderHome(model);
 
   assert.match(html, /href="https:\/\/github\.com\/Jiangxb8"/);
-  assert.match(html, /aria-disabled="true"[^>]*>[\s\S]*?ResearchGate/);
+  assert.match(html, /href="https:\/\/www\.researchgate\.net\/profile\/Ruijie-Yao-2\?ev=hdr_xprf"/);
   assert.doesNotMatch(html, /javascript:void\(0\)/);
   assert.doesNotMatch(html, /href=""/);
 });
 
-test('does not render the music capsule when music is null', () => {
+test('renders QQ music as a truthful official-playlist fallback without autoplay', () => {
   const html = renderHome(model);
 
-  assert.doesNotMatch(html, /class="music-capsule"/);
+  assert.match(html, /class="music-capsule"/);
+  assert.match(html, /晴天 \(Live\)/);
+  assert.match(html, /href="https:\/\/c6\.y\.qq\.com\/base\/fcgi-bin\/u\?__=sgk12msraVev"/);
+  assert.match(html, /data-provider="qq" data-playlist-id="4641294751"/);
   assert.doesNotMatch(html, /<audio/);
+  assert.doesNotMatch(html, /autoplay/);
 });
 
-test('renders configured local music without autoplay', () => {
-  const html = renderHome({
-    ...model,
-    music: {
-      title: 'Close to You',
-      artist: 'Carpenters',
-      src: '/audio/close-to-you.mp3',
-      cover: '/img/music-cover.webp'
-    }
-  });
+test('removes redundant homepage pills and arrow controls', () => {
+  const html = renderHome(model);
 
-  assert.match(html, /class="music-capsule"/);
-  assert.match(html, /<audio[^>]+src="\/audio\/close-to-you\.mp3"/);
-  assert.doesNotMatch(html, /autoplay/);
+  assert.doesNotMatch(html, /scene-shuffle/);
+  assert.doesNotMatch(html, /identity-location/);
+  assert.doesNotMatch(html, /identity-dot/);
+  assert.doesNotMatch(html, /article-arrow/);
+  assert.doesNotMatch(html, /wander-arrow/);
+  assert.doesNotMatch(html, />随机漫游</);
+});
+
+test('renders the date as a calendar trigger with a real dialog', () => {
+  const html = renderHome(model);
+
+  assert.match(html, /<button[^>]+class="date-disc desktop-object"[^>]+aria-controls="home-calendar"/);
+  assert.match(html, /<dialog[^>]+id="home-calendar"/);
+  assert.match(html, /data-calendar-grid/);
+  assert.match(html, /aria-label="上一个月"/);
+  assert.match(html, /aria-label="下一个月"/);
 });
 
 test('escapes post and profile text before inserting it into HTML', () => {

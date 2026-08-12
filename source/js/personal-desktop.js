@@ -44,7 +44,7 @@
     });
   }
 
-  function initCalendar() {
+  function initDate() {
     const calendar = core.formatCalendar(new Date(), 'Asia/Shanghai');
     document.querySelectorAll('.date-month').forEach(node => { node.textContent = calendar.month; });
     document.querySelectorAll('.date-day').forEach(node => { node.textContent = calendar.day; });
@@ -56,27 +56,65 @@
 
   function initScenes(scenes) {
     const image = document.querySelector('.scene-image');
-    const button = document.querySelector('.scene-shuffle');
-    if (!image || !button || scenes.length < 2) return;
+    if (!image || !scenes.length) return;
+    const now = new Date();
+    const dateKey = [now.getFullYear(), now.getMonth() + 1, now.getDate()].join('-');
+    const scene = core.sceneForDate(scenes, dateKey);
+    if (!scene) return;
+    image.src = scene.src;
+    image.alt = scene.alt || '';
+  }
 
-    let currentIndex = 0;
-    button.addEventListener('click', () => {
-      currentIndex = core.nextSceneIndex(currentIndex, scenes.length);
-      const scene = scenes[currentIndex];
-      const preload = new Image();
-      button.disabled = true;
-      preload.onload = () => {
-        image.src = scene.src;
-        image.alt = scene.alt || '';
-        button.disabled = false;
-      };
-      preload.onerror = () => {
-        button.disabled = false;
-        button.setAttribute('aria-label', '图片暂时无法切换');
-        window.setTimeout(() => button.setAttribute('aria-label', '换一张今日一景'), 1600);
-      };
-      preload.src = scene.src;
+  function initCalendarDialog() {
+    const trigger = document.querySelector('.date-disc');
+    const dialog = document.getElementById('home-calendar');
+    const grid = dialog?.querySelector('[data-calendar-grid]');
+    const label = dialog?.querySelector('[data-calendar-label]');
+    if (!trigger || !dialog || !grid || !label) return;
+
+    const today = new Date();
+    let visibleYear = today.getFullYear();
+    let visibleMonth = today.getMonth();
+
+    const render = () => {
+      const calendar = core.buildMonthCalendar(visibleYear, visibleMonth, today);
+      label.textContent = calendar.label;
+      grid.replaceChildren(...calendar.cells.map(cell => {
+        const day = document.createElement('span');
+        day.textContent = String(cell.day);
+        day.className = `calendar-day${cell.inMonth ? '' : ' is-outside'}${cell.isToday ? ' is-today' : ''}`;
+        if (cell.isToday) day.setAttribute('aria-current', 'date');
+        return day;
+      }));
+    };
+
+    trigger.addEventListener('click', () => {
+      render();
+      dialog.showModal();
+      dialog.querySelector('.calendar-close')?.focus();
     });
+    dialog.querySelector('.calendar-previous')?.addEventListener('click', () => {
+      visibleMonth -= 1;
+      if (visibleMonth < 0) { visibleMonth = 11; visibleYear -= 1; }
+      render();
+    });
+    dialog.querySelector('.calendar-next')?.addEventListener('click', () => {
+      visibleMonth += 1;
+      if (visibleMonth > 11) { visibleMonth = 0; visibleYear += 1; }
+      render();
+    });
+    dialog.querySelector('.calendar-today')?.addEventListener('click', () => {
+      visibleYear = today.getFullYear();
+      visibleMonth = today.getMonth();
+      render();
+    });
+    dialog.querySelector('.calendar-close')?.addEventListener('click', () => dialog.close());
+    dialog.addEventListener('click', event => {
+      const rect = dialog.getBoundingClientRect();
+      if (event.clientX < rect.left || event.clientX > rect.right
+        || event.clientY < rect.top || event.clientY > rect.bottom) dialog.close();
+    });
+    dialog.addEventListener('close', () => trigger.focus());
   }
 
   function initWander(articlePaths) {
@@ -207,32 +245,12 @@
     dialog.addEventListener('close', () => openButton.focus());
   }
 
-  function initMusic() {
-    const button = document.querySelector('.music-toggle');
-    const audio = document.querySelector('.music-capsule audio');
-    if (!button || !audio) return;
-    button.addEventListener('click', () => {
-      if (audio.paused) {
-        audio.play().then(() => {
-          button.setAttribute('aria-label', `暂停 ${button.getAttribute('aria-label').replace(/^播放\s*/, '')}`);
-          const icon = button.querySelector('.ph');
-          if (icon) icon.className = 'ph ph-pause-fill';
-        }).catch(() => {});
-      } else {
-        audio.pause();
-        button.setAttribute('aria-label', `播放 ${button.getAttribute('aria-label').replace(/^暂停\s*/, '')}`);
-        const icon = button.querySelector('.ph');
-        if (icon) icon.className = 'ph ph-play-fill';
-      }
-    });
-  }
-
   const runtime = readRuntimeData();
   initTheme();
-  initCalendar();
+  initDate();
+  initCalendarDialog();
   initScenes(Array.isArray(runtime.scenes) ? runtime.scenes : []);
   initWander(Array.isArray(runtime.articlePaths) ? runtime.articlePaths : []);
   initMobileMenu();
   initSearch();
-  initMusic();
 }());
