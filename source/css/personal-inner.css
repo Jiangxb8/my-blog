@@ -129,11 +129,12 @@ html[data-personal-inner] button, html[data-personal-inner] input { font: inheri
 
 .scene-gallery { max-width: 1040px; margin: 0 auto; overflow: hidden; border: 1px solid var(--pi-line); border-radius: 44px 52px 38px 48px; background: var(--pi-surface); box-shadow: var(--pi-shadow); }
 .scene-gallery-status { padding: 18px 28px 14px; color: var(--pi-muted); font-size: .68rem; font-weight: 670; letter-spacing: .13em; text-transform: uppercase; }
-.scene-gallery-figure { display: grid; place-items: center; margin: 0 18px; overflow: hidden; border-radius: 28px 36px 30px 34px; background: color-mix(in srgb, var(--pi-text) 88%, var(--pi-solid)); }
-.scene-gallery-figure img { display: block; width: 100%; max-height: 68vh; object-fit: contain; }
+.scene-gallery-eyebrow { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 0 28px 14px; color: var(--pi-sage-strong); font-size: .68rem; font-weight: 670; letter-spacing: .1em; }
+.scene-gallery-eyebrow span { color: var(--pi-muted); letter-spacing: .13em; }
+.scene-gallery-figure { display: grid; place-items: center; aspect-ratio: 8 / 5; margin: 0 18px; overflow: hidden; border-radius: 28px 36px 30px 34px; background: color-mix(in srgb, var(--pi-text) 88%, var(--pi-solid)); }
+.scene-gallery-figure img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .scene-gallery-meta { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 28px; padding: 30px 32px 34px; }
-.scene-gallery-copy time { color: var(--pi-sage-strong); font-size: .72rem; font-weight: 670; letter-spacing: .1em; }
-.scene-gallery-copy h2 { margin: 10px 0 10px; font-size: clamp(1.45rem, 3vw, 2.35rem); letter-spacing: -.035em; }
+.scene-gallery-copy h2 { margin: 0 0 10px; font-size: clamp(1.45rem, 3vw, 2.35rem); letter-spacing: -.035em; }
 .scene-gallery-copy > p { max-width: 680px; margin: 0; color: var(--pi-muted); line-height: 1.75; }
 .scene-gallery-copy dl { display: grid; gap: 8px; margin: 22px 0 0; }
 .scene-gallery-copy dl > div { display: grid; grid-template-columns: 54px minmax(0, 1fr); gap: 12px; }
@@ -188,8 +189,8 @@ html[data-personal-inner] :focus-visible { outline: 3px solid color-mix(in srgb,
   .moment-card-2 { transform: rotate(1.7deg); }
   .scene-gallery { border-radius: 32px 38px 34px 30px; }
   .scene-gallery-status { padding-inline: 22px; }
-  .scene-gallery-figure { margin: 0 10px; border-radius: 24px 28px 22px 26px; }
-  .scene-gallery-figure img { max-height: 56vh; object-fit: contain; }
+  .scene-gallery-eyebrow { align-items: flex-start; flex-direction: column; gap: 5px; padding-inline: 22px; }
+  .scene-gallery-figure { aspect-ratio: 4 / 3; margin: 0 10px; border-radius: 24px 28px 22px 26px; }
   .scene-gallery-meta { gap: 24px; padding: 25px 22px 28px; }
   .scene-gallery-actions { flex-direction: column; width: 100%; }
   .scene-gallery-actions a { width: 100%; }

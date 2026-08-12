@@ -63,26 +63,11 @@
     image.removeAttribute('data-scene-source');
     if (detailLink) detailLink.href = `/scene/?date=${encodeURIComponent(dateKey)}`;
 
-    try {
-      const response = await fetch(`/api/daily-scene?date=${encodeURIComponent(dateKey)}`);
-      if (!response.ok) return;
-      const scene = core.normalizeDailyScenePayload(await response.json());
-      if (!scene) return;
-      const nextImage = new Image();
-      nextImage.src = scene.previewUrl;
-      if (typeof nextImage.decode === 'function') {
-        await nextImage.decode();
-      } else if (!nextImage.complete) {
-        await new Promise((resolve, reject) => {
-          nextImage.addEventListener('load', resolve, { once: true });
-          nextImage.addEventListener('error', reject, { once: true });
-        });
-      }
+    const scene = await core.loadDailyScene(dateKey, fetch, () => new Image());
+    if (scene) {
       image.src = scene.previewUrl;
       image.alt = scene.title;
       image.dataset.sceneSource = scene.sourcePage;
-    } catch (_error) {
-      // The generated local scene remains visible when remote loading fails.
     }
   }
 

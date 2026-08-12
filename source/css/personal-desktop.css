@@ -367,6 +367,7 @@ button.stat-item {
 }
 
 .today-scene:hover,
+.today-scene:focus-within,
 .music-capsule:hover,
 .latest-article:hover,
 .projects-card:hover,

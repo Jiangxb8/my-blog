@@ -1,4 +1,16 @@
-import { beijingDateKey, downloadFilename, isValidDateKey, resolveDailyScene } from '../_daily-scene.js';
+import { beijingDateKey, downloadFilename, fetchWithTimeout, isValidDateKey, resolveDailyScene } from '../_daily-scene.js';
+
+const MIME_BY_EXTENSION = new Map([
+  ['jpg', 'image/jpeg'],
+  ['jpeg', 'image/jpeg'],
+  ['png', 'image/png'],
+  ['webp', 'image/webp']
+]);
+
+function expectedContentType(url) {
+  const extension = new URL(url).pathname.match(/\.([a-z0-9]+)$/i)?.[1]?.toLowerCase();
+  return MIME_BY_EXTENSION.get(extension) || '';
+}
 
 export async function onRequestGet({ request, data }) {
   const requested = new URL(request.url).searchParams.get('date');
@@ -11,15 +23,17 @@ export async function onRequestGet({ request, data }) {
   }
 
   const fetcher = data?.fetch || fetch;
-  const scene = await resolveDailyScene(date, fetcher);
+  const timeoutMs = data?.timeoutMs;
+  const scene = await resolveDailyScene(date, fetcher, timeoutMs);
   const originalUrl = new URL(scene.originalUrl, request.url);
   if (scene.isFallback) return Response.redirect(originalUrl, 302);
 
   try {
-    const imageResponse = await fetcher(scene.originalUrl);
+    const imageResponse = await fetchWithTimeout(fetcher, scene.originalUrl, timeoutMs);
     if (!imageResponse.ok) return Response.redirect(originalUrl, 302);
-    const upstreamType = imageResponse.headers.get('content-type') || '';
-    const contentType = /^image\/[a-z0-9.+-]+(?:\s*;.*)?$/i.test(upstreamType) ? upstreamType : 'application/octet-stream';
+    const upstreamType = (imageResponse.headers.get('content-type') || '').split(';', 1)[0].trim().toLowerCase();
+    const contentType = expectedContentType(scene.originalUrl);
+    if (!contentType || upstreamType !== contentType) return Response.redirect(originalUrl, 302);
     return new Response(imageResponse.body, {
       status: 200,
       headers: {

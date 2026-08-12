@@ -8,6 +8,8 @@ const FALLBACKS = [
 ];
 
 const METADATA_FIELDS = 'ImageDescription|Artist|LicenseShortName|LicenseUrl';
+const IMAGE_MIMES = new Set(['image/jpeg', 'image/png', 'image/webp']);
+export const UPSTREAM_TIMEOUT_MS = 8000;
 const DAY = 24 * 60 * 60 * 1000;
 
 export function beijingDateKey(date = new Date()) {
@@ -50,8 +52,45 @@ function titleFromFile(file) {
   return cleanText(String(file || '').replace(/^File:/i, '').replace(RASTER_FILE, '').replace(/_/g, ' '));
 }
 
+function extensionFromFile(file) {
+  return String(file || '').match(/\.([a-z0-9]+)$/i)?.[1]?.toLowerCase() || '';
+}
+
 function metadataValue(metadata, name) {
   return cleanText(metadata?.[name]?.value);
+}
+
+function rawMetadataValue(metadata, name) {
+  const entry = Array.isArray(metadata) ? metadata.find(item => item?.name === name) : null;
+  return entry?.value;
+}
+
+function isSupportedStaticRaster(info, file) {
+  const mime = String(info?.mime || '').toLowerCase();
+  const expectedMime = ({ jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp' })[extensionFromFile(file)];
+  const animated = rawMetadataValue(info?.metadata, 'animated') === true;
+  const frameCount = Number(rawMetadataValue(info?.metadata, 'frameCount'));
+  return info?.mediatype === 'BITMAP'
+    && IMAGE_MIMES.has(mime)
+    && mime === expectedMime
+    && !animated
+    && !(Number.isFinite(frameCount) && frameCount > 1);
+}
+
+export async function fetchWithTimeout(fetcher, input, timeoutMs = UPSTREAM_TIMEOUT_MS) {
+  const controller = new AbortController();
+  let timer;
+  const timeout = new Promise((_resolve, reject) => {
+    timer = setTimeout(() => {
+      controller.abort();
+      reject(new Error('upstream_timeout'));
+    }, timeoutMs);
+  });
+  try {
+    return await Promise.race([fetcher(input, { signal: controller.signal }), timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 function apiUrl(params) {
@@ -73,8 +112,8 @@ export function fallbackScene(dateKey) {
     date: dateKey,
     title,
     description: title,
-    artist: 'Wikimedia Commons contributor',
-    licenseName: '许可信息请见来源页',
+    artist: '本地备用图片',
+    licenseName: '本地备用图片',
     licenseUrl: '',
     sourcePage: '',
     previewUrl: url,
@@ -85,26 +124,26 @@ export function fallbackScene(dateKey) {
   };
 }
 
-export async function resolveDailyScene(dateKey, fetcher) {
+export async function resolveDailyScene(dateKey, fetcher, timeoutMs = UPSTREAM_TIMEOUT_MS) {
   if (!isValidDateKey(dateKey)) return fallbackScene(dateKey);
   try {
-    const templateResponse = await fetcher(apiUrl({ action: 'query', prop: 'images', titles: `Template:Potd/${dateKey}` }));
+    const templateResponse = await fetchWithTimeout(fetcher, apiUrl({ action: 'query', prop: 'images', titles: `Template:Potd/${dateKey}` }), timeoutMs);
     if (!templateResponse?.ok) return fallbackScene(dateKey);
     const template = (await templateResponse.json())?.query?.pages?.[0];
     const file = template?.images?.[0]?.title;
     if (!RASTER_FILE.test(file || '')) return fallbackScene(dateKey);
 
-    const imageResponse = await fetcher(apiUrl({
-      action: 'query', prop: 'imageinfo', titles: file, iiprop: 'url|size|extmetadata',
+    const imageResponse = await fetchWithTimeout(fetcher, apiUrl({
+      action: 'query', prop: 'imageinfo', titles: file, iiprop: 'url|size|mime|mediatype|metadata|extmetadata',
       iiurlwidth: '1600', iiextmetadata: METADATA_FIELDS
-    }));
+    }), timeoutMs);
     if (!imageResponse?.ok) return fallbackScene(dateKey);
     const image = (await imageResponse.json())?.query?.pages?.[0];
     const info = image?.imageinfo?.[0];
     const previewUrl = safeRemoteUrl(info?.thumburl);
     const originalUrl = safeRemoteUrl(info?.url);
     const sourcePage = safeRemoteUrl(info?.descriptionurl);
-    if (!info || !previewUrl || !originalUrl || !sourcePage) return fallbackScene(dateKey);
+    if (!info || !isSupportedStaticRaster(info, file) || !previewUrl || !originalUrl || !sourcePage) return fallbackScene(dateKey);
 
     const metadata = info.extmetadata;
     const title = titleFromFile(image?.title || file);

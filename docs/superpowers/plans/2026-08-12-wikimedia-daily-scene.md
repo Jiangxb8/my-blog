@@ -719,3 +719,15 @@ git commit -m "test: verify Wikimedia daily scene"
 ```
 
 Do not stage `_config.butterfly.yml`.
+
+## Final whole-branch fix pass — 2026-08-13
+
+- [x] Bound and abort every Wikimedia upstream fetch, with independent timeout tests.
+- [x] Cache metadata by normalized Beijing date through `caches.default` and `context.waitUntil`, with same-date and next-date tests.
+- [x] Make local fallback attribution and UI state truthful and atomic.
+- [x] Reserve responsive gallery geometry and prove no delayed-load layout shift.
+- [x] Reject animated, unsupported, and extension/MIME-inconsistent media from actual metadata.
+- [x] Reject or redirect non-image 2xx downloads and cover failure/security branches.
+- [x] Add focus-within lift, the exact POTD eyebrow, and the previously deferred homepage orchestration coverage.
+- [x] Re-run browser QA for same-date reuse, next-date change, mobile affordance, and corrected fallback.
+- [x] Run the focused/full suites, production build, and whitespace/config diff checks.

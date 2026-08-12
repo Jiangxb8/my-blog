@@ -139,12 +139,12 @@ function renderLinks(page, links) {
 function renderScene() {
   return `<section class="scene-gallery" data-scene-gallery aria-busy="true">
     <div class="scene-gallery-status" role="status" aria-live="polite">正在获取今日图片</div>
+    <div class="scene-gallery-eyebrow" data-scene-eyebrow><time data-scene-date></time><span>WIKIMEDIA COMMONS · PICTURE OF THE DAY</span></div>
     <figure class="scene-gallery-figure">
-      <img data-scene-full src="/img/personal-desktop/today-scene.webp" alt="雾色山湖与松林">
+      <img data-scene-full src="/img/personal-desktop/today-scene.webp" alt="雾色山湖与松林" width="1600" height="1000">
     </figure>
     <div class="scene-gallery-meta">
       <div class="scene-gallery-copy">
-        <time data-scene-date></time>
         <h2 data-scene-title>今日一景</h2>
         <p data-scene-description>正在读取图片说明。</p>
         <dl><div><dt>作者</dt><dd data-scene-artist>—</dd></div><div><dt>许可</dt><dd><a data-scene-license>—</a></dd></div><div><dt>尺寸</dt><dd data-scene-dimensions>—</dd></div></dl>

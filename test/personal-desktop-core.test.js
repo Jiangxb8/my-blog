@@ -16,7 +16,8 @@ const {
   resolveTheme,
   filterSearchEntries,
   formatDateKey,
-  normalizeDailyScenePayload
+  normalizeDailyScenePayload,
+  loadDailyScene
 } = require('../source/js/personal-desktop-core');
 
 test('scene shuffle wraps without repeating the current scene', () => {
@@ -130,4 +131,48 @@ test('formats a stable Beijing date key across UTC day boundaries', () => {
 test('accepts only complete daily scene payloads', () => {
   assert.equal(normalizeDailyScenePayload({ date: '2026-08-12', title: 'Lake', previewUrl: 'https://upload.wikimedia.org/lake.jpg', originalUrl: 'https://upload.wikimedia.org/lake.jpg' }).title, 'Lake');
   assert.equal(normalizeDailyScenePayload({ date: 'bad', previewUrl: 'javascript:alert(1)' }), null);
+});
+
+test('loads one dated contract and waits for decode before returning the remote scene', async () => {
+  const events = [];
+  let fetches = 0;
+  const fetcher = async url => {
+    fetches += 1;
+    events.push(`fetch:${url}`);
+    return Response.json({
+      date: '2026-08-12',
+      title: 'Lake',
+      previewUrl: 'https://upload.wikimedia.org/lake.jpg',
+      originalUrl: 'https://upload.wikimedia.org/lake.jpg'
+    });
+  };
+  const createImage = () => ({
+    set src(value) { events.push(`src:${value}`); },
+    async decode() { events.push('decode'); }
+  });
+
+  const scene = await loadDailyScene('2026-08-12', fetcher, createImage);
+
+  assert.equal(fetches, 1);
+  assert.equal(scene.title, 'Lake');
+  assert.deepEqual(events, [
+    'fetch:/api/daily-scene?date=2026-08-12',
+    'src:https://upload.wikimedia.org/lake.jpg',
+    'decode'
+  ]);
+});
+
+test('returns no remote scene when fetch or decode fails', async () => {
+  const payload = {
+    date: '2026-08-12',
+    title: 'Lake',
+    previewUrl: 'https://upload.wikimedia.org/lake.jpg',
+    originalUrl: 'https://upload.wikimedia.org/lake.jpg'
+  };
+
+  assert.equal(await loadDailyScene('2026-08-12', async () => { throw new Error('offline'); }, () => ({})), null);
+  assert.equal(await loadDailyScene('2026-08-12', async () => Response.json(payload), () => ({
+    set src(_value) {},
+    async decode() { throw new Error('decode failed'); }
+  })), null);
 });

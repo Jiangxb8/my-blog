@@ -67,6 +67,28 @@
     };
   }
 
+  async function loadDailyScene(dateKey, fetcher, createImage) {
+    try {
+      const response = await fetcher(`/api/daily-scene?date=${encodeURIComponent(dateKey)}`);
+      if (!response.ok) return null;
+      const scene = normalizeDailyScenePayload(await response.json());
+      if (!scene) return null;
+      const nextImage = createImage();
+      nextImage.src = scene.previewUrl;
+      if (typeof nextImage.decode === 'function') {
+        await nextImage.decode();
+      } else if (!nextImage.complete) {
+        await new Promise((resolve, reject) => {
+          nextImage.addEventListener('load', resolve, { once: true });
+          nextImage.addEventListener('error', reject, { once: true });
+        });
+      }
+      return scene;
+    } catch (_error) {
+      return null;
+    }
+  }
+
   function chooseRandomPath(paths, randomValue) {
     if (!Array.isArray(paths) || paths.length === 0) return '';
     const value = Number.isFinite(randomValue) ? randomValue : 0;
@@ -174,6 +196,7 @@
     sceneForDate,
     formatDateKey,
     normalizeDailyScenePayload,
+    loadDailyScene,
     chooseRandomPath,
     formatCalendar,
     buildMonthCalendar,

@@ -144,3 +144,14 @@ test('renders the daily scene gallery with truthful attribution and download con
   assert.match(html, /\/js\/personal-scene\.js/);
   assert.match(html, /正在获取今日图片/);
 });
+
+test('places the exact POTD date eyebrow above a geometry-reserved image stage', () => {
+  const html = render('scene');
+  const eyebrow = html.indexOf('WIKIMEDIA COMMONS · PICTURE OF THE DAY');
+  const figure = html.indexOf('class="scene-gallery-figure"');
+
+  assert.ok(eyebrow > -1);
+  assert.ok(eyebrow < figure);
+  assert.match(html, /data-scene-eyebrow[\s\S]*data-scene-date[\s\S]*scene-gallery-figure/);
+  assert.match(html, /data-scene-full[^>]+width="1600"[^>]+height="1000"/);
+});

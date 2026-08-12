@@ -46,6 +46,7 @@
     const download = gallery.querySelector('[data-scene-download]');
     const source = gallery.querySelector('[data-scene-source]');
     const initialImageUrl = image.getAttribute('src');
+    const initialImageTitle = image.alt;
     const requestedDate = new URLSearchParams(root.location.search).get('date');
 
     function validDateKey(value) {
@@ -74,12 +75,20 @@
       else download.removeAttribute('download');
     }
 
-    function showFallback(dateKey) {
-      const state = fallbackAssetState(initialImageUrl);
+    function showFallback(dateKey, scene = {}) {
+      const imageUrl = scene.originalUrl || initialImageUrl;
+      const fallbackTitle = scene.title || initialImageTitle;
+      const state = fallbackAssetState(imageUrl);
+      image.src = state.imageUrl;
+      image.alt = fallbackTitle;
       setDownload(state);
       date.textContent = dateKey;
+      title.textContent = fallbackTitle;
+      description.textContent = scene.description || '当前显示站内本地备用图片。';
+      artist.textContent = '本地备用图片';
       license.textContent = '本地备用图片';
       license.removeAttribute('href');
+      dimensions.textContent = '—';
       download.querySelector('span').textContent = '下载备用原图';
       source.hidden = true;
       source.removeAttribute('href');
@@ -104,7 +113,7 @@
     download.href = downloadUrl;
     date.textContent = dateKey;
 
-    root.fetch(apiUrl)
+    return root.fetch(apiUrl)
     .then(response => {
       if (!response.ok) throw new Error('Daily scene request failed');
       return response.json();
@@ -126,15 +135,11 @@
       date.textContent = scene.date;
 
       if (scene.isFallback) {
-        license.textContent = '本地备用图片';
-        license.removeAttribute('href');
-        download.querySelector('span').textContent = '下载备用原图';
-        source.hidden = true;
-        source.removeAttribute('href');
-        finish('网络不可用，已显示本地备用图片');
+        showFallback(scene.date, scene);
         return;
       }
 
+      download.querySelector('span').textContent = '下载高清原图';
       license.textContent = scene.licenseName || '许可信息请见来源页';
       setLink(license, scene.licenseUrl);
       if (safeRemoteUrl(scene.sourcePage)) {

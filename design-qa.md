@@ -1,81 +1,70 @@
-# Product Design QA — Wikimedia Daily Scene
+# Product Design QA — Wikimedia Daily Scene final fix pass
 
 **Findings**
 
-No actionable P0/P1/P2 findings remain. The first visual comparison found no production defect, so no QA-driven code fix or second design-QA iteration was required.
+No actionable P0/P1/P2 findings remain after the mandatory whole-branch fix pass. The prior P1/P2 acceptance defect was real: the checked-in fallback capture attributed a local asset to Wikimedia and the prior QA record lacked date-stability and mobile-affordance evidence. The corrected implementation and fresh browser evidence below resolve both the visible defect and the incomplete evidence matrix.
 
-**Evidence**
+**Source and implementation evidence**
 
 - Source visual truth:
-  - accepted homepage composition: `docs/design-qa/micro-home-desktop-current.png`
-  - existing inner-page desktop: `docs/design-qa/daily-scene-about-desktop-1486x1058-source.png`
-  - existing inner-page mobile: `docs/design-qa/daily-scene-about-mobile-source.png`
-- Browser-rendered implementation:
-  - homepage desktop/default: `docs/design-qa/daily-scene-home-desktop-1486x1058.png`
-  - homepage desktop/hover: `docs/design-qa/daily-scene-home-desktop-hover.png`
-  - homepage mobile: `docs/design-qa/daily-scene-home-mobile-390x844.png`
-  - scene desktop/remote: `docs/design-qa/daily-scene-scene-desktop-1486x1058.png`
-  - scene mobile/remote: `docs/design-qa/daily-scene-scene-mobile-remote.png`
-  - scene desktop/fallback: `docs/design-qa/daily-scene-scene-desktop-fallback.png`
-  - scene desktop/dark: `docs/design-qa/daily-scene-scene-desktop-dark-fallback.png`
-  - scene desktop/focus: `docs/design-qa/daily-scene-scene-desktop-focus.png`
-- Combined full-view comparisons:
-  - homepage: `docs/design-qa/daily-scene-home-source-vs-implementation.png`
-  - inner page desktop: `docs/design-qa/daily-scene-inner-source-vs-scene.png`
-  - inner page mobile: `docs/design-qa/daily-scene-mobile-source-vs-scene.png`
-- Focused regions:
-  - shared portrait crop: `docs/design-qa/daily-scene-inner-brand-focus-region.png`
-  - scene actions/focus: `docs/design-qa/daily-scene-actions-focus-region.png`
+  - homepage desktop: `docs/design-qa/micro-home-desktop-current.png`
+  - shared inner page desktop: `docs/design-qa/daily-scene-about-desktop-1486x1058-source.png`
+  - shared inner page mobile: `docs/design-qa/daily-scene-about-mobile-source.png`
+- Fresh in-app Browser implementation captures:
+  - scene desktop remote: `docs/design-qa/daily-scene-scene-desktop-1486x1058-fixed.png`
+  - scene mobile remote: `docs/design-qa/daily-scene-scene-mobile-fixed.png`
+  - scene desktop truthful fallback: `docs/design-qa/daily-scene-scene-desktop-fallback-fixed.png`
+  - homepage mobile affordance: `docs/design-qa/daily-scene-home-mobile-affordance-fixed.png`
+  - homepage keyboard focus/lift: `docs/design-qa/daily-scene-home-desktop-focus-lift-fixed.png`
+- Combined same-input comparisons opened and inspected:
+  - desktop inner source vs scene: `docs/design-qa/daily-scene-inner-source-vs-scene-fixed.png`
+  - mobile inner source vs scene: `docs/design-qa/daily-scene-mobile-source-vs-scene-fixed.png`
+  - desktop inner source vs fallback scene: `docs/design-qa/daily-scene-fallback-source-vs-scene-fixed.png`
 
 **Viewport and normalization**
 
-- Desktop source and implementation state: 1486 × 1058 CSS px, device scale factor 1. The in-app Browser's outer canvas stayed 1280 × 720, so a temporary non-repository same-origin QA frame rendered the application at the exact CSS viewport and scaled the capture to 996 × 709 px. The source and implementation were then fit into equal 740 × 527 px panels for comparison.
-- Mobile source and implementation state: 390 × 844 CSS px, device scale factor 1. The same QA frame scaled both captures equally to 332 × 718 px before comparison.
-- Content, route, date, theme and interaction states were matched before judging. The remote visual fixture was deterministic and returned a real `upload.wikimedia.org` JPEG URL through the real Function/client code paths.
+- Desktop application state: 1486 × 1058 CSS px at device scale factor 1, rendered through a same-origin QA frame inside the in-app Browser. The remote scene capture is 1471 × 1418 px because it records the complete page; focus, mobile, and fallback evidence canvases are 1486 × 1058 px.
+- Mobile application state: exact 390 × 844 CSS px at device scale factor 1. The application frame is scaled uniformly only for the evidence canvas; evaluated DOM geometry remains the unscaled 390 × 844 CSS viewport.
+- Combined comparisons use equal-size panels and `object-fit: contain`; source and implementation density/crop differences are therefore not treated as design defects.
+- State, route, date, theme, and deterministic Wikimedia fixture were matched before judgment.
 
-**Primary interactions and functional evidence**
+**Primary interactions and behavioral evidence**
 
-- Homepage at 1486 × 1058: document width equals viewport width; the existing grid, object positions and above-the-fold hierarchy remain intact. `.today-scene` hover changes the affordance from opacity `0` and translated scale to opacity `1` at its resting transform; moving away restores the restrained state. Keyboard focus produces the same visible affordance plus a 3 px focus ring after its 220 ms transition.
-- The homepage image resolved to `https://upload.wikimedia.org/.../JPEG_example_flower.jpg`; the dated link navigated to `/scene/?date=2026-08-13`.
-- Sidebar and identity portraits use `avatar-uriosh.webp`, `object-fit: cover` and centered `50% 50%` positioning. The desktop identity crop remains 128 × 128 px; the inner-page crop remains 42 × 42 px; the mobile brand keeps its existing slot.
-- `/scene/` remote state shows date, title, plain description, author, CC BY-SA 4.0 link, 10109 × 4542 px dimensions, Wikimedia source, and download action. The image uses `object-fit: contain` at desktop and 390 × 844 mobile, with no horizontal overflow.
-- The mobile download action is a visible full-width 44 px control without hover.
-- The deterministic remote download route returned status 200, `Content-Type: image/jpeg`, and `Content-Disposition: attachment; filename="uriosh-daily-scene-2026-08-13-jpeg-example-flower.jpg"`.
-- Injected upstream failure shows a complete 1400 × 700 local image, `网络不可用，已显示本地备用图片`, `本地备用图片`, a local download with filename, and no source link or broken image.
-- Light/dark toggles changed theme, button label, foreground and background tokens. Download focus showed a visible 3 px outline. The stylesheet contains the existing `prefers-reduced-motion: reduce` rule, reducing transitions and animations to `.001ms` and disabling smooth scrolling.
-- A fresh isolated `/scene/` tab reported no application console warnings or errors. Earlier MutationObserver messages came from reusing the instrumented QA frame and did not reproduce in the direct page tab.
-
-**Full-view comparison evidence**
-
-- Homepage: the accepted fog-white desktop composition, asymmetric grid, relative object proportions, organic silhouettes, and whitespace remain unchanged. Expected content changes are the user-supplied Uriosh portrait, the live date, and the Wikimedia image; they do not shift the layout.
-- Inner page: `/scene/` preserves `/about/` navigation dimensions, atmospheric background, centered heading system, SF/PingFang typography, sage/charcoal palette, organic card radii, border/shadow strength, and footer language. The gallery is deliberately taller because a full, credited image is the route's primary content.
-- Mobile: the `/about/` and `/scene/` captures share the same compact brand/nav bar, centered page heading and horizontal margins. The image, metadata and actions stack without clipping or overlap.
+- Cache/date stability: after an isolated cache reset, two browser requests for `2026-08-13` returned byte-identical `JPEG example flower` contracts while the upstream counter remained at two total API calls. The normalized cache contained only `/api/daily-scene?date=2026-08-13`. A `2026-08-14` request returned `Example`, made its own two upstream API calls, and created a second date-keyed entry.
+- Layout stability: a delayed remote response measured `.scene-gallery-figure` at `{ x: 191.5, y: 387.3984375, width: 1002, height: 626.25 }` before loading and the identical rectangle after remote success. Desktop uses an 8:5 reserved stage; mobile measured 325 × 243.75 px at 4:3. Images remain `object-fit: contain`.
+- Mobile affordance: at 390 × 844 the homepage control measured 44 × 44 px, opacity `.76`, `display: grid`, label `查看并下载高清图`, and dated `/scene/?date=2026-08-13`; document width remained within the viewport.
+- Keyboard affordance: focusing `.scene-detail-link` changed the control from opacity `0` to `1` and the scene from no transform to `matrix(1.006, 0, 0, 1.006, 0, -4)`, proving focus-within reveal and lift.
+- Remote gallery: the exact eyebrow `WIKIMEDIA COMMONS · PICTURE OF THE DAY` and date are above the image. The desktop image decoded, source/license links were present, and the mobile primary/secondary actions each measured 301 × 44 px.
+- Truthful fallback: the `2026-08-15` fallback showed title/description `薄雾中的松林溪流`, author and license `本地备用图片`, dimensions `—`, no license URL, no source URL, and `下载备用原图` targeting `/img/personal-desktop/today-scene-forest.webp`. The local image completed without a broken state.
+- Download: the remote route returned 200, `image/jpeg`, `attachment; filename="uriosh-daily-scene-2026-08-13-jpeg-example-flower.jpg"`, `public, max-age=3600`, `X-Content-Type-Options: nosniff`, and the streamed fixture body.
+- Theme/console/motion: a fresh direct scene tab changed from light to dark tokens and updated the toggle label to `切换浅色模式`; it recorded zero warnings/errors. The active stylesheet exposes the existing `prefers-reduced-motion: reduce` rule that forces transition/animation duration to `.001ms` and disables smooth scrolling.
 
 **Required fidelity surfaces**
 
-- Fonts and typography: existing SF Pro/PingFang/system families, weights, line heights and compact letter spacing are preserved. Dynamic English metadata wraps without collision; headings and small uppercase status text retain the established hierarchy.
-- Spacing and layout rhythm: desktop and mobile margins, navigation height, gallery padding, card gaps, organic radii, borders and shadows align with the inner-page system. No horizontal overflow, overlap or persistent-control clipping was found.
-- Colors and visual tokens: the gallery uses existing fog, charcoal, sage, line and surface variables in light and dark themes; contrast and semantic affordances remain coherent.
-- Image quality and asset fidelity: the real Wikimedia raster loads sharply and is contained rather than cropped; fallback and Uriosh portrait assets are complete, centered and free of broken-image states. No placeholder, CSS art, emoji or handcrafted replacement asset was introduced.
-- Copy and content: route heading, loading/remote/fallback status, download label, metadata labels and Wikimedia attribution are truthful and understandable as standalone content.
+- Fonts and typography: the existing SF Pro/PingFang/system stack, display/body hierarchy, weights, line heights, and wrapping remain consistent. The exact POTD eyebrow is legible above the stage at desktop and mobile.
+- Spacing and layout rhythm: existing nav, heading, surface, radius, shadow, and action spacing are preserved. The new reserved stage prevents metadata/actions from moving when image ratios change; no mobile horizontal overflow or clipped persistent control was observed.
+- Colors and visual tokens: fog-white, charcoal, sage, border, surface, shadow, and dark-theme tokens remain the existing inner-page tokens with coherent contrast.
+- Image quality and asset fidelity: real Wikimedia and repository raster assets are used. Remote and fallback images decode successfully, remain contained, and are neither cropped nor replaced with generated/CSS art.
+- Copy and content: remote attribution remains source-grounded; local fallback author/license/source/dimensions/download fields are now atomically local and truthful.
+- Icons and accessibility: the existing Phosphor icons, 44 px touch targets, visible focus ring, semantic links, accessible label, and reduced-motion override remain intact.
 
 **Comparison history**
 
-1. Pass 1 compared the accepted homepage source with the exact-viewport homepage implementation, and the existing `/about/` page with desktop/mobile `/scene/` captures. No P0/P1/P2 mismatch was found, so no production visual fix was applied.
+1. The original pass claimed no P0/P1/P2 findings, but its fallback screenshot visibly retained `Wikimedia Commons contributor` for a local asset and it omitted same-date, next-date, and focused mobile-affordance evidence. Final review correctly blocked the pass.
+2. The fix pass made fallback attribution/state atomic, reserved responsive image geometry, restored the exact image eyebrow and focus lift, and added the missing server security/reliability behavior.
+3. Fresh desktop/mobile/remote/fallback captures and combined comparisons found no remaining P0/P1/P2 mismatch. The gallery is intentionally taller than `/about/` because the credited image is the route's primary content; containment bars for unusual aspect ratios are an expected product constraint, not an actionable defect.
 
 **Open Questions**
 
-- None blocking. Live Picture-of-the-Day availability still depends on Wikimedia networking; the verified local fallback is the intended constraint response.
-
-**Follow-up Polish**
-
-- P3: unusually low-resolution upstream images may show empty containment bars. This is preferable to cropping and preserves the full-image requirement.
+- None blocking. Live availability still depends on Wikimedia networking; bounded timeouts and the deterministic local fallback are the specified constraint response.
 
 **Implementation Checklist**
 
-- [x] Desktop and mobile source captures opened and compared with rendered implementation.
-- [x] Homepage hover, pointer-away, keyboard focus, remote source, dated navigation and portraits verified.
-- [x] Scene metadata, contained image, mobile actions, download headers, fallback, themes, focus, console and reduced motion verified.
-- [x] No actionable P0/P1/P2 finding remains.
+- [x] Same-date repeat and next-date change verified against real route/cache code.
+- [x] Desktop loading-to-loaded geometry measured and stable.
+- [x] Mobile homepage affordance and scene actions measured at exact CSS viewports.
+- [x] Corrected local fallback attribution/source/dimensions/download verified visibly.
+- [x] Remote download headers/body, dark theme, focus, reduced motion, and a clean direct-page console verified.
+- [x] Required source/implementation comparisons opened together and inspected.
 
 final result: passed
