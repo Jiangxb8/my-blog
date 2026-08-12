@@ -54,3 +54,13 @@ test('theme social links match the approved personal profiles', () => {
   assert.match(desktopData, /https:\/\/juejin\.cn\/user\/2134597740270281/);
   assert.match(desktopData, /https:\/\/www\.researchgate\.net\/profile\/Ruijie-Yao-2\?ev=hdr_xprf/);
 });
+
+test('article masthead keeps labels, title and metadata in independent wrapping rows', () => {
+  const root = path.resolve(__dirname, '..');
+  const css = fs.readFileSync(path.join(root, 'source/css/anzhiyu-custom.css'), 'utf8');
+
+  assert.match(css, /#post-info #post-firstinfo\s*\{[^}]*position:\s*static[^}]*width:\s*100%/s);
+  assert.match(css, /#post-info #post-firstinfo \.meta-firstline\s*\{[^}]*flex-wrap:\s*wrap[^}]*height:\s*auto/s);
+  assert.match(css, /#post-info \.post-title\s*\{[^}]*position:\s*static[^}]*overflow-wrap:\s*anywhere/s);
+  assert.match(css, /#post-info #post-meta\s*\{[^}]*position:\s*static[^}]*width:\s*100%/s);
+});

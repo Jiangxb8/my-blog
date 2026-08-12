@@ -78,7 +78,11 @@ function renderMusic(music) {
       <span class="music-progress" aria-hidden="true"><i></i></span>
       <a class="music-fallback" href="${escapeHtml(safeUrl(music.shareUrl))}" target="_blank" rel="noopener noreferrer">QQ 歌单${icon('arrow-up-right')}</a>
     </div>
-    <button class="round-control music-toggle" type="button" aria-label="播放音乐">${icon('play-fill')}</button>
+    <div class="music-controls" aria-label="音乐播放控制">
+      <button class="music-control music-previous" type="button" aria-label="上一首" disabled>${icon('skip-back')}</button>
+      <button class="round-control music-toggle" type="button" aria-label="播放音乐">${icon('play')}</button>
+      <button class="music-control music-next" type="button" aria-label="下一首" disabled>${icon('skip-forward')}</button>
+    </div>
     <audio class="music-audio" preload="none"></audio>
   </section>`;
 }
@@ -95,7 +99,15 @@ function renderSiteStats() {
 
 function renderCalendar() {
   return `<section class="calendar-card desktop-object" aria-labelledby="calendar-title">
-    <header><span class="calendar-kicker">CALENDAR</span><strong id="calendar-title" data-calendar-label>2026/8/12 WED</strong></header>
+    <header>
+      <span class="calendar-kicker">CALENDAR</span>
+      <div class="calendar-controls">
+        <button class="calendar-control calendar-previous" type="button" aria-label="上一个月">${icon('caret-left')}</button>
+        <button class="calendar-today" type="button">回到今天</button>
+        <button class="calendar-control calendar-next" type="button" aria-label="下一个月">${icon('caret-right')}</button>
+      </div>
+    </header>
+    <strong id="calendar-title" data-calendar-label>2026/8/12 WED</strong>
     <div class="calendar-weekdays" aria-hidden="true"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div>
     <div class="calendar-grid" data-calendar-grid aria-label="本月日历"></div>
   </section>`;
@@ -216,8 +228,10 @@ function renderHome(model) {
       </section>
 
       <section class="identity-object desktop-object" aria-labelledby="identity-heading">
-        <img class="identity-avatar" src="/img/personal-desktop/avatar-mountain.webp" alt="" width="180" height="180">
-        <div class="identity-note"><h1 id="identity-heading">${escapeHtml(identity.heading)}</h1><p>${escapeHtml(identity.summary)}</p></div>
+        <a class="identity-link" href="${escapeHtml(safeUrl(routes.about))}" aria-label="了解 Uriosh">
+          <span class="identity-avatar-frame"><img class="identity-avatar" src="/img/personal-desktop/avatar-mountain.webp" alt="" width="180" height="180"></span>
+          <span class="identity-note"><h1 id="identity-heading">${escapeHtml(identity.heading)}</h1><p>${escapeHtml(identity.summary)}</p><span class="identity-more">了解更多${icon('arrow-right')}</span></span>
+        </a>
       </section>
 
       ${renderLatest(model.latest, routes)}

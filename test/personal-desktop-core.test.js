@@ -9,6 +9,8 @@ const {
   chooseRandomPath,
   formatCalendar,
   buildMonthCalendar,
+  adjacentTrackIndex,
+  shiftCalendarMonth,
   normalizePlaylistPayload,
   normalizeSiteStats,
   resolveTheme,
@@ -54,6 +56,17 @@ test('month calendar returns a Monday-first six-week grid and marks today', () =
   assert.deepEqual(calendar.cells.slice(0, 6).map(cell => cell.day), [27, 28, 29, 30, 31, 1]);
   assert.equal(calendar.cells.find(cell => cell.isToday).day, 12);
   assert.equal(calendar.cells.find(cell => cell.day === 1 && cell.inMonth).weekday, 5);
+});
+
+test('music track navigation wraps in both directions', () => {
+  assert.equal(adjacentTrackIndex(0, 3, -1), 2);
+  assert.equal(adjacentTrackIndex(2, 3, 1), 0);
+  assert.equal(adjacentTrackIndex(1, 0, 1), 0);
+});
+
+test('calendar month navigation crosses year boundaries', () => {
+  assert.deepEqual(shiftCalendarMonth(2026, 0, -1), { year: 2025, monthIndex: 11 });
+  assert.deepEqual(shiftCalendarMonth(2026, 11, 1), { year: 2027, monthIndex: 0 });
 });
 
 test('playlist payload keeps only complete https audio tracks', () => {

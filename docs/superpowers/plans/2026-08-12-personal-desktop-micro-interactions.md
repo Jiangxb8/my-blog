@@ -29,11 +29,11 @@
 - Produces `.identity-link[href="/about/"]`, `.identity-more`, `.music-previous`, and `.music-next`.
 - Music buttons reuse the existing playlist array and `setTrack(index)` controller.
 
-- [ ] Write failing template assertions for the full identity link and three music buttons.
-- [ ] Run the focused template test and confirm the new selectors are missing.
-- [ ] Implement the semantic markup and previous/next playback behavior.
-- [ ] Add reduced-motion-safe hover, focus, pressed, and playing states.
-- [ ] Run focused tests until green.
+- [x] Write failing template assertions for the full identity link and three music buttons.
+- [x] Run the focused template test and confirm the new selectors are missing.
+- [x] Implement the semantic markup and previous/next playback behavior.
+- [x] Add reduced-motion-safe hover, focus, pressed, and playing states.
+- [x] Run focused tests until green.
 
 ### Task 2: Interactive embedded calendar
 
@@ -46,11 +46,11 @@
 - Produces `.calendar-previous`, `.calendar-next`, `.calendar-today`, and `.calendar-day` buttons with `aria-pressed`.
 - `initCalendarCard()` keeps `visibleYear`, `visibleMonth`, and the selected date in session memory.
 
-- [ ] Write failing markup assertions for month navigation and the today action.
-- [ ] Confirm the template test fails for missing calendar controls.
-- [ ] Render the selected month with day buttons and today/selected states.
-- [ ] Add compact calendar control and date hover/focus styling.
-- [ ] Run focused tests until green.
+- [x] Write failing markup assertions for month navigation and the today action.
+- [x] Confirm the template test fails for missing calendar controls.
+- [x] Render the selected month with day buttons and today/selected states.
+- [x] Add compact calendar control and date hover/focus styling.
+- [x] Run focused tests until green.
 
 ### Task 3: Article masthead overlap regression
 
@@ -61,10 +61,10 @@
 **Interfaces:**
 - Produces static-flow overrides for `#post-firstinfo`, `.post-title`, and `#post-meta`.
 
-- [ ] Add a failing stylesheet contract test for independent masthead rows and wrapping metadata.
-- [ ] Confirm the contract fails against the current CSS.
-- [ ] Implement the minimal desktop and mobile layout overrides.
-- [ ] Run the contract test and full test suite.
+- [x] Add a failing stylesheet contract test for independent masthead rows and wrapping metadata.
+- [x] Confirm the contract fails against the current CSS.
+- [x] Implement the minimal desktop and mobile layout overrides.
+- [x] Run the contract test and full test suite.
 
 ### Task 4: Browser and visual verification
 
@@ -75,8 +75,8 @@
 **Interfaces:**
 - Produces desktop/mobile homepage and article screenshots plus a passed Product Design QA record.
 
-- [ ] Run `npm test`, `npm run build`, and task-scoped `git diff --check`.
-- [ ] Verify about navigation, previous/play/next, calendar navigation/selection/today, hover/focus, theme, and reduced-motion behavior.
-- [ ] Capture homepage and real article at desktop/mobile viewports.
-- [ ] Compare source and implementation together, fix every P0/P1/P2 issue, and record `final result: passed`.
-- [ ] Commit only task files, leaving `_config.butterfly.yml` untouched.
+- [x] Run `npm test`, `npm run build`, and task-scoped `git diff --check`.
+- [x] Verify about navigation, previous/play/next, calendar navigation/selection/today, hover/focus, theme, and reduced-motion behavior.
+- [x] Capture homepage and real article at desktop/mobile viewports.
+- [x] Compare source and implementation together, fix every P0/P1/P2 issue, and record `final result: passed`.
+- [x] Commit only task files, leaving `_config.butterfly.yml` untouched.

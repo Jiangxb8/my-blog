@@ -87,6 +87,22 @@ test('renders QQ music with a native in-page player and secondary official fallb
   assert.doesNotMatch(html, /<a[^>]+class="round-control music-toggle"/);
 });
 
+test('renders accessible previous, play and next music controls', () => {
+  const html = renderHome(model);
+
+  assert.match(html, /<button[^>]+class="music-control music-previous"[^>]+aria-label="上一首"[^>]*>[\s\S]*ph-skip-back/);
+  assert.match(html, /<button[^>]+class="round-control music-toggle"[^>]+aria-label="播放音乐"[^>]*>[\s\S]*ph-play/);
+  assert.match(html, /<button[^>]+class="music-control music-next"[^>]+aria-label="下一首"[^>]*>[\s\S]*ph-skip-forward/);
+});
+
+test('renders the compact identity card as one about-page link', () => {
+  const html = renderHome(model);
+
+  assert.match(html, /<section class="identity-object desktop-object"[^>]*>[\s\S]*<a class="identity-link" href="\/about\/"[^>]*>[\s\S]*你好，我是 Uriosh。/);
+  assert.match(html, /<a class="identity-link"[^>]*>[\s\S]*<span class="identity-avatar-frame">[\s\S]*class="identity-avatar"/);
+  assert.match(html, /class="identity-more"[^>]*>了解更多[\s\S]*ph-arrow-right/);
+});
+
 test('removes redundant homepage pills and arrow controls', () => {
   const html = renderHome(model);
 
@@ -104,6 +120,14 @@ test('renders an always-visible month calendar without a dialog', () => {
   assert.match(html, /data-calendar-grid/);
   assert.doesNotMatch(html, /id="home-calendar"/);
   assert.doesNotMatch(html, /class="date-disc/);
+});
+
+test('renders calendar month navigation and a today action', () => {
+  const html = renderHome(model);
+
+  assert.match(html, /class="calendar-control calendar-previous"[^>]+aria-label="上一个月"/);
+  assert.match(html, /class="calendar-control calendar-next"[^>]+aria-label="下一个月"/);
+  assert.match(html, /class="calendar-today"[^>]*>回到今天<\/button>/);
 });
 
 test('renders random walk in the former date slot and embeds the month calendar', () => {

@@ -67,6 +67,18 @@
     };
   }
 
+  function adjacentTrackIndex(currentIndex, trackCount, direction) {
+    if (!Number.isInteger(trackCount) || trackCount <= 0) return 0;
+    const current = Number.isInteger(currentIndex) ? currentIndex : 0;
+    const step = direction < 0 ? -1 : 1;
+    return (current + step + trackCount) % trackCount;
+  }
+
+  function shiftCalendarMonth(year, monthIndex, direction) {
+    const date = new Date(year, monthIndex + (direction < 0 ? -1 : 1), 1);
+    return { year: date.getFullYear(), monthIndex: date.getMonth() };
+  }
+
   function isHttpsUrl(value) {
     try {
       return new URL(String(value || '')).protocol === 'https:';
@@ -115,6 +127,8 @@
     chooseRandomPath,
     formatCalendar,
     buildMonthCalendar,
+    adjacentTrackIndex,
+    shiftCalendarMonth,
     normalizePlaylistPayload,
     normalizeSiteStats,
     resolveTheme,

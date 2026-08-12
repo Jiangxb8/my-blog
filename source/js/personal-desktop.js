@@ -66,30 +66,76 @@
     const card = document.querySelector('.calendar-card');
     const grid = card?.querySelector('[data-calendar-grid]');
     const label = card?.querySelector('[data-calendar-label]');
-    if (!card || !grid || !label) return;
+    const previous = card?.querySelector('.calendar-previous');
+    const next = card?.querySelector('.calendar-next');
+    const todayButton = card?.querySelector('.calendar-today');
+    if (!card || !grid || !label || !previous || !next || !todayButton) return;
     const today = new Date();
-    const calendar = core.buildMonthCalendar(today.getFullYear(), today.getMonth(), today);
     const date = core.formatCalendar(today, 'Asia/Shanghai');
-    label.textContent = `${today.getFullYear()}/${today.getMonth() + 1}/${Number(date.day)} ${date.weekday}`;
-    grid.replaceChildren(...calendar.cells.map(cell => {
-      const day = document.createElement('span');
-      day.textContent = cell.inMonth ? String(cell.day) : '';
-      day.className = `calendar-day${cell.inMonth ? '' : ' is-outside'}${cell.isToday ? ' is-today' : ''}`;
-      if (cell.isToday) day.setAttribute('aria-current', 'date');
-      return day;
-    }));
+    let visibleYear = today.getFullYear();
+    let visibleMonth = today.getMonth();
+    let selectedKey = '';
+
+    const render = () => {
+      const calendar = core.buildMonthCalendar(visibleYear, visibleMonth, today);
+      const showingToday = visibleYear === today.getFullYear() && visibleMonth === today.getMonth();
+      label.textContent = showingToday
+        ? `${visibleYear}/${visibleMonth + 1}/${Number(date.day)} ${date.weekday}`
+        : `${visibleYear}/${visibleMonth + 1}`;
+      grid.replaceChildren(...calendar.cells.map(cell => {
+        const day = document.createElement(cell.inMonth ? 'button' : 'span');
+        day.textContent = cell.inMonth ? String(cell.day) : '';
+        day.className = `calendar-day${cell.inMonth ? '' : ' is-outside'}${cell.isToday ? ' is-today' : ''}`;
+        if (cell.inMonth) {
+          const key = `${cell.year}-${cell.monthIndex}-${cell.day}`;
+          const selected = key === selectedKey;
+          day.type = 'button';
+          day.setAttribute('aria-label', `${cell.year}年${cell.monthIndex + 1}月${cell.day}日`);
+          day.setAttribute('aria-pressed', String(selected));
+          day.classList.toggle('is-selected', selected);
+          day.addEventListener('click', () => {
+            selectedKey = key;
+            render();
+          });
+        }
+        if (cell.isToday) day.setAttribute('aria-current', 'date');
+        return day;
+      }));
+    };
+
+    previous.addEventListener('click', () => {
+      const month = core.shiftCalendarMonth(visibleYear, visibleMonth, -1);
+      visibleYear = month.year;
+      visibleMonth = month.monthIndex;
+      render();
+    });
+    next.addEventListener('click', () => {
+      const month = core.shiftCalendarMonth(visibleYear, visibleMonth, 1);
+      visibleYear = month.year;
+      visibleMonth = month.monthIndex;
+      render();
+    });
+    todayButton.addEventListener('click', () => {
+      visibleYear = today.getFullYear();
+      visibleMonth = today.getMonth();
+      selectedKey = `${visibleYear}-${visibleMonth}-${today.getDate()}`;
+      render();
+    });
+    render();
   }
 
   function initMusic() {
     const player = document.querySelector('.music-capsule');
     const audio = player?.querySelector('.music-audio');
     const toggle = player?.querySelector('.music-toggle');
+    const previous = player?.querySelector('.music-previous');
+    const next = player?.querySelector('.music-next');
     const title = player?.querySelector('[data-music-title]');
     const artist = player?.querySelector('[data-music-artist]');
     const cover = player?.querySelector('.music-cover');
     const status = player?.querySelector('.music-status');
     const progress = player?.querySelector('.music-progress i');
-    if (!player || !audio || !toggle || !title || !artist || !cover || !status || !progress) return;
+    if (!player || !audio || !toggle || !previous || !next || !title || !artist || !cover || !status || !progress) return;
 
     let tracks = [];
     let trackIndex = 0;
@@ -102,7 +148,7 @@
       player.classList.toggle('is-playing', playing);
       toggle.setAttribute('aria-label', playing ? '暂停音乐' : '播放音乐');
       const icon = toggle.querySelector('.ph');
-      if (icon) icon.className = `ph ph-${playing ? 'pause-fill' : 'play-fill'}`;
+      if (icon) icon.className = `ph ph-${playing ? 'pause' : 'play'}`;
     };
 
     const setTrack = index => {
@@ -139,6 +185,8 @@
         loading = fetchPlaylist().then(result => {
           tracks = result;
           setTrack(0);
+          previous.disabled = tracks.length < 2;
+          next.disabled = tracks.length < 2;
           return tracks;
         }).catch(error => {
           status.textContent = '站内播放暂不可用';
@@ -169,6 +217,17 @@
       wantsPlayback = true;
       playCurrent();
     });
+
+    const changeTrack = direction => {
+      const continuePlaying = wantsPlayback || !audio.paused;
+      wantsPlayback = continuePlaying;
+      audio.pause();
+      setTrack(core.adjacentTrackIndex(trackIndex, tracks.length, direction));
+      if (continuePlaying) playCurrent();
+    };
+
+    previous.addEventListener('click', () => changeTrack(-1));
+    next.addEventListener('click', () => changeTrack(1));
 
     audio.addEventListener('play', () => {
       failedTracks = 0;
