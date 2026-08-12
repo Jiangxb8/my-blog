@@ -1,73 +1,110 @@
-(function initPersonalScene() {
+(function personalSceneFactory(root, factory) {
   'use strict';
 
-  const gallery = document.querySelector('[data-scene-gallery]');
-  const core = window.PersonalDesktopCore;
-  if (!gallery || !core) return;
+  const client = factory();
+  if (typeof module === 'object' && module.exports) module.exports = client;
+  if (root?.document) client.init(root);
+}(typeof window !== 'undefined' ? window : globalThis, function createPersonalSceneClient() {
+  'use strict';
 
-  const image = gallery.querySelector('[data-scene-full]');
-  const status = gallery.querySelector('.scene-gallery-status');
-  const title = gallery.querySelector('[data-scene-title]');
-  const description = gallery.querySelector('[data-scene-description]');
-  const artist = gallery.querySelector('[data-scene-artist]');
-  const license = gallery.querySelector('[data-scene-license]');
-  const dimensions = gallery.querySelector('[data-scene-dimensions]');
-  const date = gallery.querySelector('[data-scene-date]');
-  const download = gallery.querySelector('[data-scene-download]');
-  const source = gallery.querySelector('[data-scene-source]');
-  const requestedDate = new URLSearchParams(window.location.search).get('date');
-
-  function validDateKey(value) {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(value || '')) return false;
-    const parsed = new Date(`${value}T00:00:00+08:00`);
-    return !Number.isNaN(parsed.getTime()) && core.formatDateKey(parsed, 'Asia/Shanghai') === value;
+  function buildSceneUrls(dateKey) {
+    const encodedDate = encodeURIComponent(dateKey);
+    return {
+      apiUrl: `/api/daily-scene?date=${encodedDate}`,
+      downloadUrl: `/api/daily-scene/download?date=${encodedDate}`
+    };
   }
 
-  function safeRemoteUrl(value) {
-    try { return new URL(value).protocol === 'https:'; } catch (_error) { return false; }
+  function downloadName(url) {
+    const pathname = String(url || '').split(/[?#]/, 1)[0];
+    return pathname.split('/').filter(Boolean).at(-1) || 'daily-scene';
   }
 
-  function setLink(link, href) {
-    if (safeRemoteUrl(href)) link.href = href;
-    else link.removeAttribute('href');
+  function fallbackAssetState(imageUrl) {
+    return { imageUrl, downloadUrl: imageUrl, downloadName: downloadName(imageUrl) };
   }
 
-  function finish(message) {
-    gallery.setAttribute('aria-busy', 'false');
-    status.textContent = message;
+  function sceneAssetState(scene, datedDownloadUrl) {
+    if (scene.isFallback) return fallbackAssetState(scene.originalUrl);
+    return { imageUrl: scene.previewUrl, downloadUrl: datedDownloadUrl, downloadName: '' };
   }
 
-  function showFallback(dateKey) {
+  function init(root) {
+    const { document } = root;
+    const gallery = document.querySelector('[data-scene-gallery]');
+    const core = root.PersonalDesktopCore;
+    if (!gallery || !core) return;
+
+    const image = gallery.querySelector('[data-scene-full]');
+    const status = gallery.querySelector('.scene-gallery-status');
+    const title = gallery.querySelector('[data-scene-title]');
+    const description = gallery.querySelector('[data-scene-description]');
+    const artist = gallery.querySelector('[data-scene-artist]');
+    const license = gallery.querySelector('[data-scene-license]');
+    const dimensions = gallery.querySelector('[data-scene-dimensions]');
+    const date = gallery.querySelector('[data-scene-date]');
+    const download = gallery.querySelector('[data-scene-download]');
+    const source = gallery.querySelector('[data-scene-source]');
+    const initialImageUrl = image.getAttribute('src');
+    const requestedDate = new URLSearchParams(root.location.search).get('date');
+
+    function validDateKey(value) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(value || '')) return false;
+      const parsed = new Date(`${value}T00:00:00+08:00`);
+      return !Number.isNaN(parsed.getTime()) && core.formatDateKey(parsed, 'Asia/Shanghai') === value;
+    }
+
+    function safeRemoteUrl(value) {
+      try { return new URL(value).protocol === 'https:'; } catch (_error) { return false; }
+    }
+
+    function setLink(link, href) {
+      if (safeRemoteUrl(href)) link.href = href;
+      else link.removeAttribute('href');
+    }
+
+    function finish(message) {
+      gallery.setAttribute('aria-busy', 'false');
+      status.textContent = message;
+    }
+
+    function setDownload(state) {
+      download.href = state.downloadUrl;
+      if (state.downloadName) download.setAttribute('download', state.downloadName);
+      else download.removeAttribute('download');
+    }
+
+    function showFallback(dateKey) {
+      const state = fallbackAssetState(initialImageUrl);
+      setDownload(state);
+      date.textContent = dateKey;
+      license.textContent = '本地备用图片';
+      license.removeAttribute('href');
+      download.querySelector('span').textContent = '下载备用原图';
+      source.hidden = true;
+      source.removeAttribute('href');
+      finish('网络不可用，已显示本地备用图片');
+    }
+
+    function preload(url) {
+      const nextImage = new root.Image();
+      nextImage.src = url;
+      if (typeof nextImage.decode === 'function') return nextImage.decode();
+      if (nextImage.complete) return Promise.resolve();
+      return new Promise((resolve, reject) => {
+        nextImage.addEventListener('load', resolve, { once: true });
+        nextImage.addEventListener('error', reject, { once: true });
+      });
+    }
+
+    const dateKey = validDateKey(requestedDate)
+      ? requestedDate
+      : core.formatDateKey(new Date(), 'Asia/Shanghai');
+    const { apiUrl, downloadUrl } = buildSceneUrls(dateKey);
+    download.href = downloadUrl;
     date.textContent = dateKey;
-    license.textContent = '本地备用图片';
-    license.removeAttribute('href');
-    download.querySelector('span').textContent = '下载备用原图';
-    source.hidden = true;
-    source.removeAttribute('href');
-    finish('网络不可用，已显示本地备用图片');
-  }
 
-  function preload(url) {
-    const nextImage = new Image();
-    nextImage.src = url;
-    if (typeof nextImage.decode === 'function') return nextImage.decode();
-    if (nextImage.complete) return Promise.resolve();
-    return new Promise((resolve, reject) => {
-      nextImage.addEventListener('load', resolve, { once: true });
-      nextImage.addEventListener('error', reject, { once: true });
-    });
-  }
-
-  const dateKey = validDateKey(requestedDate)
-    ? requestedDate
-    : core.formatDateKey(new Date(), 'Asia/Shanghai');
-  const encodedDate = encodeURIComponent(dateKey);
-  const apiUrl = `/api/daily-scene?date=${encodedDate}`;
-  const downloadUrl = `/api/daily-scene/download?date=${encodedDate}`;
-  download.href = downloadUrl;
-  date.textContent = dateKey;
-
-  fetch(apiUrl)
+    root.fetch(apiUrl)
     .then(response => {
       if (!response.ok) throw new Error('Daily scene request failed');
       return response.json();
@@ -75,11 +112,13 @@
     .then(payload => {
       const scene = core.normalizeDailyScenePayload(payload);
       if (!scene) throw new Error('Invalid daily scene payload');
-      return preload(scene.previewUrl).then(() => scene);
+      const state = sceneAssetState(scene, downloadUrl);
+      return preload(state.imageUrl).then(() => ({ scene, state }));
     })
-    .then(scene => {
-      image.src = scene.previewUrl;
+    .then(({ scene, state }) => {
+      image.src = state.imageUrl;
       image.alt = scene.title;
+      setDownload(state);
       title.textContent = scene.title;
       description.textContent = scene.description || scene.title;
       artist.textContent = scene.artist || 'Wikimedia Commons contributor';
@@ -108,4 +147,7 @@
       finish('已载入 Wikimedia 每日图片');
     })
     .catch(() => showFallback(dateKey));
-}());
+  }
+
+  return { buildSceneUrls, fallbackAssetState, sceneAssetState, init };
+}));
