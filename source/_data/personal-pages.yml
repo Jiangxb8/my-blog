@@ -1,0 +1,59 @@
+about:
+  title: 关于网站
+  summary: 一张长期使用的个人书桌，记录研究、构建与生活。
+  sections:
+    - title: 你好，我是 Uriosh
+      body: 我在北京，记录研究、构建与生活。这里不是一份在线简历，更像一张长期使用的个人书桌。
+    - title: 关注方向
+      body: 文章保存完整思考，项目页收纳正在推进的实验，片刻留下不需要展开解释的画面。
+    - title: 关于这个博客
+      body: 我希望重要的内容不只散落在不同平台里。更新不必密集，但每一次更新都尽量有留下来的价值。
+
+projects:
+  title: 项目与实验
+  summary: 正在推进的研究札记与数据实验，一张会持续生长的工作台。
+  items:
+    - id: research-notes
+      title: 研究札记
+      description: 围绕阅读、方法与阶段性判断，整理能够复用的研究记录。
+      image: /img/personal-desktop/project-botanical.webp
+    - id: data-experiments
+      title: 数据实验
+      description: 记录数据处理、可视化与小型工具实验，保留问题、过程与结论。
+      image: /img/personal-desktop/project-layers.webp
+
+moments:
+  title: 片刻
+  summary: 一些不需要写成长文章的画面，也值得单独留下。
+  items:
+    - title: 柔光中的枝叶
+      description: 窗边的光落在枝叶上，时间暂时慢了下来。
+      image: /img/personal-desktop/moment-botanical.webp
+    - title: 湖边的安静片刻
+      description: 雾把远山压得很低，湖面只剩下一点呼吸。
+      image: /img/personal-desktop/moment-lake.webp
+
+recommendations:
+  title: 推荐分享
+  summary: 只保留真正用过、读过或愿意再次访问的内容。
+  groups:
+    - title: 工具
+      items:
+        - title: GitHub
+          description: 代码、项目与长期记录的公共入口。
+          url: https://github.com/
+    - title: 阅读
+      items:
+        - title: 稀土掘金
+          description: 中文技术文章与实践经验的阅读入口。
+          url: https://juejin.cn/
+    - title: 网站
+      items:
+        - title: Awwwards
+          description: 观察网页视觉与交互表达的参考站点。
+          url: https://www.awwwards.com/
+
+links:
+  title: 友链
+  summary: 值得持续访问的独立站点。
+

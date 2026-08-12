@@ -1,0 +1,126 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+
+const {
+  renderInnerPage,
+  normalizeInnerPost
+} = require('../scripts/lib/personal-inner-template');
+
+const routes = {
+  writing: '/writing/',
+  projects: '/projects/',
+  moments: '/moments/',
+  recommendations: '/recommendations/',
+  links: '/links/',
+  about: '/about/'
+};
+
+const social = [
+  { label: 'GitHub', url: 'https://github.com/Jiangxb8', icon: 'github-logo' },
+  { label: '邮箱', url: 'mailto:jiangxb0504@gmail.com', icon: 'envelope-simple' },
+  { label: '稀土掘金', url: 'https://juejin.cn/user/2134597740270281', icon: 'stack' },
+  { label: 'ResearchGate', url: 'https://www.researchgate.net/profile/Ruijie-Yao-2?ev=hdr_xprf', icon: 'graduation-cap' }
+];
+
+const pages = {
+  about: {
+    title: '关于网站',
+    summary: '一张长期使用的个人书桌。',
+    sections: [{ title: '你好，我是 Uriosh', body: '记录研究、构建与生活。' }]
+  },
+  projects: {
+    title: '项目与实验',
+    summary: '持续生长的工作台。',
+    items: [{ id: 'research-notes', title: '研究札记', description: '整理可复用的研究记录。', image: '/img/personal-desktop/project-botanical.webp' }]
+  },
+  moments: {
+    title: '片刻',
+    summary: '一些不需要写成长文章的画面。',
+    items: [{ title: '柔光中的枝叶', description: '时间暂时慢下来。', image: '/img/personal-desktop/moment-botanical.webp' }]
+  },
+  recommendations: {
+    title: '推荐分享',
+    summary: '真正愿意再次访问的内容。',
+    groups: [{ title: '网站', items: [{ title: 'Awwwards', description: '设计参考。', url: 'https://www.awwwards.com/' }] }]
+  },
+  links: {
+    title: '友链',
+    summary: '值得持续阅读的站点。',
+    items: [{ title: 'ooo.run', description: '参考的博客', url: 'https://ooo.run', avatar: 'https://ooo.run/favicon.ico' }]
+  }
+};
+
+const post = normalizeInnerPost({
+  title: '给互联网留下一点痕迹',
+  path: '2026/05/21/我的第一篇博客/',
+  date: new Date('2026-05-21T09:34:25+08:00'),
+  categories: { toArray: () => [{ name: '随笔' }] },
+  tags: { toArray: () => [{ name: '生活' }] },
+  excerpt: '<p>搭建博客的初衷。</p>'
+});
+
+function render(route, extra = {}) {
+  return renderInnerPage({
+    route,
+    site: { title: 'Uriosh', url: 'https://uriosh.com' },
+    routes,
+    social,
+    pages,
+    posts: [post],
+    links: pages.links.items,
+    ...extra
+  });
+}
+
+test('renders a shared floating navigation with route-aware current state', () => {
+  const html = render('projects');
+
+  assert.match(html, /class="inner-floating-nav"/);
+  assert.match(html, /href="\/projects\/"[^>]+aria-current="page"/);
+  assert.match(html, /href="\/writing\/"/);
+  assert.match(html, /href="\/about\/"/);
+  assert.match(html, /vendor\/phosphor\/regular\/style\.css/);
+});
+
+test('renders writing view tabs and keeps encoded article permalinks', () => {
+  const html = render('writing');
+
+  assert.match(html, /data-writing-view="month"/);
+  assert.match(html, />月<\/button>/);
+  assert.match(html, />年<\/button>/);
+  assert.match(html, />分类<\/button>/);
+  assert.match(html, /href="\/2026\/05\/21\/%E6%88%91%E7%9A%84%E7%AC%AC%E4%B8%80%E7%AF%87%E5%8D%9A%E5%AE%A2\/"/);
+  assert.match(html, /给互联网留下一点痕迹/);
+});
+
+test('renders truthful route-specific content and safe external links', () => {
+  const projectsHtml = render('projects');
+  const momentsHtml = render('moments');
+  const aboutHtml = render('about');
+  const linksHtml = render('links');
+
+  assert.match(projectsHtml, /id="research-notes"/);
+  assert.match(momentsHtml, /moment-botanical\.webp/);
+  assert.match(aboutHtml, /https:\/\/juejin\.cn\/user\/2134597740270281/);
+  assert.match(aboutHtml, /ResearchGate/);
+  assert.match(linksHtml, /target="_blank" rel="noopener noreferrer"/);
+  assert.doesNotMatch(aboutHtml, /学历|职称|论文成果/);
+});
+
+test('escapes page data and rejects unsafe external URLs', () => {
+  const html = render('recommendations', {
+    pages: {
+      ...pages,
+      recommendations: {
+        ...pages.recommendations,
+        groups: [{ title: '<script>', items: [{ title: 'unsafe', description: 'x', url: 'javascript:alert(1)' }] }]
+      }
+    }
+  });
+
+  assert.match(html, /&lt;script&gt;/);
+  assert.doesNotMatch(html, /javascript:alert/);
+  assert.doesNotMatch(html, /href=""/);
+});
