@@ -80,16 +80,57 @@ function isSupportedStaticRaster(info, file) {
 export async function fetchWithTimeout(fetcher, input, timeoutMs = UPSTREAM_TIMEOUT_MS) {
   const controller = new AbortController();
   let timer;
+  let reader;
+  let finished = false;
+  const finish = () => {
+    if (finished) return;
+    finished = true;
+    clearTimeout(timer);
+  };
   const timeout = new Promise((_resolve, reject) => {
     timer = setTimeout(() => {
-      controller.abort();
-      reject(new Error('upstream_timeout'));
+      const error = new Error('upstream_timeout');
+      controller.abort(error);
+      reject(error);
     }, timeoutMs);
   });
   try {
-    return await Promise.race([fetcher(input, { signal: controller.signal }), timeout]);
-  } finally {
-    clearTimeout(timer);
+    const response = await Promise.race([fetcher(input, { signal: controller.signal }), timeout]);
+    if (!response?.body) {
+      finish();
+      return response;
+    }
+    reader = response.body.getReader();
+    const body = new ReadableStream({
+      async pull(streamController) {
+        try {
+          const result = await Promise.race([reader.read(), timeout]);
+          if (result.done) {
+            finish();
+            streamController.close();
+          } else {
+            streamController.enqueue(result.value);
+          }
+        } catch (error) {
+          finish();
+          streamController.error(error);
+          await reader.cancel(error).catch(() => {});
+        }
+      },
+      async cancel(reason) {
+        finish();
+        controller.abort(reason);
+        await reader.cancel(reason);
+      }
+    });
+    return new Response(body, {
+      status: response.status,
+      statusText: response.statusText,
+      headers: response.headers
+    });
+  } catch (error) {
+    finish();
+    throw error;
   }
 }
 
@@ -128,7 +169,10 @@ export async function resolveDailyScene(dateKey, fetcher, timeoutMs = UPSTREAM_T
   if (!isValidDateKey(dateKey)) return fallbackScene(dateKey);
   try {
     const templateResponse = await fetchWithTimeout(fetcher, apiUrl({ action: 'query', prop: 'images', titles: `Template:Potd/${dateKey}` }), timeoutMs);
-    if (!templateResponse?.ok) return fallbackScene(dateKey);
+    if (!templateResponse?.ok) {
+      await templateResponse?.body?.cancel();
+      return fallbackScene(dateKey);
+    }
     const template = (await templateResponse.json())?.query?.pages?.[0];
     const file = template?.images?.[0]?.title;
     if (!RASTER_FILE.test(file || '')) return fallbackScene(dateKey);
@@ -137,7 +181,10 @@ export async function resolveDailyScene(dateKey, fetcher, timeoutMs = UPSTREAM_T
       action: 'query', prop: 'imageinfo', titles: file, iiprop: 'url|size|mime|mediatype|metadata|extmetadata',
       iiurlwidth: '1600', iiextmetadata: METADATA_FIELDS
     }), timeoutMs);
-    if (!imageResponse?.ok) return fallbackScene(dateKey);
+    if (!imageResponse?.ok) {
+      await imageResponse?.body?.cancel();
+      return fallbackScene(dateKey);
+    }
     const image = (await imageResponse.json())?.query?.pages?.[0];
     const info = image?.imageinfo?.[0];
     const previewUrl = safeRemoteUrl(info?.thumburl);

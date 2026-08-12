@@ -11,21 +11,21 @@ No actionable P0/P1/P2 findings remain after the mandatory whole-branch fix pass
   - shared inner page desktop: `docs/design-qa/daily-scene-about-desktop-1486x1058-source.png`
   - shared inner page mobile: `docs/design-qa/daily-scene-about-mobile-source.png`
 - Fresh in-app Browser implementation captures:
-  - scene desktop remote: `docs/design-qa/daily-scene-scene-desktop-1486x1058-fixed.png`
-  - scene mobile remote: `docs/design-qa/daily-scene-scene-mobile-fixed.png`
+  - scene desktop remote: `docs/design-qa/daily-scene-scene-desktop-1486x1058.png`
+  - scene mobile remote: `docs/design-qa/daily-scene-scene-mobile-remote.png`
   - scene desktop truthful fallback: `docs/design-qa/daily-scene-scene-desktop-fallback-fixed.png`
   - homepage mobile affordance: `docs/design-qa/daily-scene-home-mobile-affordance-fixed.png`
   - homepage keyboard focus/lift: `docs/design-qa/daily-scene-home-desktop-focus-lift-fixed.png`
-- Combined same-input comparisons opened and inspected:
+- Regenerated same-state comparisons opened together and inspected at original detail:
   - desktop inner source vs scene: `docs/design-qa/daily-scene-inner-source-vs-scene-fixed.png`
   - mobile inner source vs scene: `docs/design-qa/daily-scene-mobile-source-vs-scene-fixed.png`
   - desktop inner source vs fallback scene: `docs/design-qa/daily-scene-fallback-source-vs-scene-fixed.png`
 
 **Viewport and normalization**
 
-- Desktop application state: 1486 × 1058 CSS px at device scale factor 1, rendered through a same-origin QA frame inside the in-app Browser. The remote scene capture is 1471 × 1418 px because it records the complete page; focus, mobile, and fallback evidence canvases are 1486 × 1058 px.
-- Mobile application state: exact 390 × 844 CSS px at device scale factor 1. The application frame is scaled uniformly only for the evidence canvas; evaluated DOM geometry remains the unscaled 390 × 844 CSS viewport.
-- Combined comparisons use equal-size panels and `object-fit: contain`; source and implementation density/crop differences are therefore not treated as design defects.
+- Desktop application state: 1486 × 1058 CSS px at device scale factor 1. The readable remote comparison uses the existing matched 996 × 709 source and implementation captures at 1:1 scale in a 2020 × 737 composite. The fallback comparison uses the same 996 × 709 source beside the cropped application surface, proportionally contained in the same-size panel.
+- Mobile application state: exact 390 × 844 CSS px at device scale factor 1. The readable comparison uses matched 332 × 718 content captures at 1:1 scale in a 692 × 746 composite.
+- All three regenerated comparison artifacts are correctly encoded RGB PNGs. They show two genuine page states side by side at a useful readable scale; surrounding QA canvas is excluded from the mobile comparison and the fallback panel is cropped to the application surface.
 - State, route, date, theme, and deterministic Wikimedia fixture were matched before judgment.
 
 **Primary interactions and behavioral evidence**
@@ -52,7 +52,8 @@ No actionable P0/P1/P2 findings remain after the mandatory whole-branch fix pass
 
 1. The original pass claimed no P0/P1/P2 findings, but its fallback screenshot visibly retained `Wikimedia Commons contributor` for a local asset and it omitted same-date, next-date, and focused mobile-affordance evidence. Final review correctly blocked the pass.
 2. The fix pass made fallback attribution/state atomic, reserved responsive image geometry, restored the exact image eyebrow and focus lift, and added the missing server security/reliability behavior.
-3. Fresh desktop/mobile/remote/fallback captures and combined comparisons found no remaining P0/P1/P2 mismatch. The gallery is intentionally taller than `/about/` because the credited image is the route's primary content; containment bars for unusual aspect ratios are an expected product constraint, not an actionable defect.
+3. The first `*-fixed.png` composites were invalid evidence: they were JPEG-encoded despite the extension, and their page panels were blank or unreadably compressed. They were replaced with visually inspected, readable, true-PNG composites at matched state and scale.
+4. The corrected desktop/mobile/remote/fallback comparisons found no remaining P0/P1/P2 mismatch. The gallery is intentionally taller than `/about/` because the credited image is the route's primary content; containment bars for unusual aspect ratios are an expected product constraint, not an actionable defect.
 
 **Open Questions**
 
@@ -66,5 +67,6 @@ No actionable P0/P1/P2 findings remain after the mandatory whole-branch fix pass
 - [x] Corrected local fallback attribution/source/dimensions/download verified visibly.
 - [x] Remote download headers/body, dark theme, focus, reduced motion, and a clean direct-page console verified.
 - [x] Required source/implementation comparisons opened together and inspected.
+- [x] Comparison files verified as readable, correctly encoded PNGs at useful matched scale.
 
 final result: passed

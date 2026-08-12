@@ -2,7 +2,7 @@
 
 ## Conclusion
 
-The mandatory whole-branch fix pass resolves all seven Important and three Minor findings from `final-review.md`; fresh automated, build, and in-app Browser evidence supports approval, with no known residual P0/P1/P2 defect.
+The mandatory whole-branch fix pass plus the scoped re-review correction resolve all findings from `final-review.md` and `final-rereview.md`; automated, build, browser, and readable-composite evidence support approval, with no known residual P0/P1/P2 defect.
 
 ## Assumptions and decisions
 
@@ -13,7 +13,7 @@ The mandatory whole-branch fix pass resolves all seven Important and three Minor
 
 ## Fixes by final-review finding
 
-1. **Bounded upstream failures** — added `fetchWithTimeout`, an aborting race shared by both resolver requests and the original download fetch. Regression tests stall each call independently and prove bounded fallback/redirect plus signal abortion.
+1. **Bounded upstream failures** — `fetchWithTimeout` now retains one abort deadline from request start through response-body completion. JSON parsing remains bounded and falls back if either successful API body stalls. Original-image bytes remain streamed rather than buffered; a post-header stall aborts/cancels upstream and errors the outward attachment stream within the deadline. Timers clear on EOF, downstream cancel, read error, or pre-header failure.
 2. **Actual edge cache** — metadata route now uses `caches.default` (or the injected cache), a normalized date-only `Request`, cache `match`, and deferred cloned `put`. Two-call tests prove same-date reuse; next-date tests prove a new contract/key.
 3. **Truthful atomic fallback** — the server contract now uses `本地备用图片` for both author and license. The client resets image, title, description, artist, license/href, dimensions, source/href, status, and local download together for normalized fallback and request/decode failure.
 4. **Reserved gallery geometry** — the template supplies intrinsic dimensions and CSS reserves an 8:5 desktop / 4:3 mobile stage, with every asset fully contained. Browser measurement proved identical geometry before and after delayed remote success.
@@ -37,7 +37,9 @@ The mandatory whole-branch fix pass resolves all seven Important and three Minor
 
 ## Final automated verification
 
-- `npm test`: 70 passed, 0 failed.
+- Focused post-header RED: 12 passed, 2 failed because both successful stalled bodies remained unsettled past 120 ms.
+- Focused post-header GREEN: 14 passed, 0 failed; both API-body positions fall back, and the attachment stream terminates with `upstream_timeout` while cancelling upstream.
+- `npm test`: 72 passed, 0 failed.
 - `npm run build`: exit 0; generated `/scene/` and revised JS/CSS assets. Existing Hexo `No layout` warnings for legacy archive/tag/category/article routes remain unchanged.
 - `git diff --check -- . ':(exclude)_config.butterfly.yml'`: clean.
 - No dependency was added; `_config.butterfly.yml` was not modified.
@@ -58,12 +60,14 @@ The mandatory whole-branch fix pass resolves all seven Important and three Minor
 - `design-qa.md`
 - `docs/design-qa/daily-scene-home-desktop-focus-lift-fixed.png`
 - `docs/design-qa/daily-scene-home-mobile-affordance-fixed.png`
-- `docs/design-qa/daily-scene-scene-desktop-1486x1058-fixed.png`
+- `docs/design-qa/daily-scene-scene-desktop-1486x1058.png`
 - `docs/design-qa/daily-scene-scene-desktop-fallback-fixed.png`
-- `docs/design-qa/daily-scene-scene-mobile-fixed.png`
+- `docs/design-qa/daily-scene-scene-mobile-remote.png`
 - `docs/design-qa/daily-scene-inner-source-vs-scene-fixed.png`
 - `docs/design-qa/daily-scene-mobile-source-vs-scene-fixed.png`
 - `docs/design-qa/daily-scene-fallback-source-vs-scene-fixed.png`
+
+The three `*-source-vs-scene-fixed.png` files were regenerated after the scoped re-review. Desktop remote and fallback are 2020 × 737; mobile is 692 × 746. All are RGB PNGs, use genuine matched page states in readable side-by-side panels, and were opened at original detail for visual inspection.
 
 ## External validation basis
 

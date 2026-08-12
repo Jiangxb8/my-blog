@@ -731,3 +731,5 @@ Do not stage `_config.butterfly.yml`.
 - [x] Add focus-within lift, the exact POTD eyebrow, and the previously deferred homepage orchestration coverage.
 - [x] Re-run browser QA for same-date reuse, next-date change, mobile affordance, and corrected fallback.
 - [x] Run the focused/full suites, production build, and whitespace/config diff checks.
+- [x] Extend the 8-second deadline through Wikimedia JSON parsing and streamed download completion, with post-header stall regressions.
+- [x] Replace the three malformed comparison artifacts with readable, visually inspected, true-PNG side-by-side evidence.

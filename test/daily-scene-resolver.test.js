@@ -112,6 +112,40 @@ test('bounds both Wikimedia API requests and aborts a stalled fetch', async () =
   }
 });
 
+test('falls back when either successful Wikimedia response never finishes its JSON body', async () => {
+  const { fallbackScene, resolveDailyScene } = await resolver;
+  for (const stalledCall of [1, 2]) {
+    let call = 0;
+    let aborted = false;
+    let cancelled = false;
+    const encoder = new TextEncoder();
+    const fetcher = async (_url, options = {}) => {
+      call += 1;
+      if (call !== stalledCall) {
+        return Response.json({ query: { pages: [{ images: [{ title: 'File:Lake.jpg' }] }] } });
+      }
+      options.signal?.addEventListener('abort', () => { aborted = true; }, { once: true });
+      return new Response(new ReadableStream({
+        start(controller) {
+          controller.enqueue(encoder.encode('{"query":{"pages":['));
+        },
+        cancel() {
+          cancelled = true;
+        }
+      }), { headers: { 'content-type': 'application/json' } });
+    };
+
+    const scene = await Promise.race([
+      resolveDailyScene('2026-08-12', fetcher, 15),
+      new Promise(resolve => setTimeout(() => resolve('unsettled'), 120))
+    ]);
+
+    assert.deepEqual(scene, fallbackScene('2026-08-12'));
+    assert.equal(aborted, true);
+    assert.equal(cancelled, true);
+  }
+});
+
 test('rejects animated and MIME-inconsistent bitmap metadata', async () => {
   const { fallbackScene, resolveDailyScene } = await resolver;
   const cases = [

@@ -116,3 +116,40 @@ test('aborts and redirects when the final original-image fetch exceeds the timeo
   assert.equal(aborted, true);
   assert.ok(Date.now() - started < 50, 'final image request was not bounded');
 });
+
+test('errors a streamed download when its successful image body stalls after headers', async () => {
+  const { onRequestGet } = await route;
+  let sequence = 0;
+  let aborted = false;
+  let cancelled = false;
+  const encoder = new TextEncoder();
+  const fetcher = async (_url, options = {}) => {
+    sequence += 1;
+    if (sequence === 1) return Response.json({ query: { pages: [{ images: [{ title: 'File:Lake.jpg' }] }] } });
+    if (sequence === 2) return Response.json(remoteInfo());
+    options.signal?.addEventListener('abort', () => { aborted = true; }, { once: true });
+    return new Response(new ReadableStream({
+      start(controller) {
+        controller.enqueue(encoder.encode('partial-image'));
+      },
+      cancel() {
+        cancelled = true;
+      }
+    }), { headers: { 'content-type': 'image/jpeg' } });
+  };
+
+  const response = await onRequestGet({
+    request: new Request('https://uriosh.com/api/daily-scene/download?date=2026-08-12'),
+    data: { fetch: fetcher, timeoutMs: 15 }
+  });
+  const outcome = await Promise.race([
+    response.text().then(() => 'completed', error => error),
+    new Promise(resolve => setTimeout(() => resolve('unsettled'), 120))
+  ]);
+
+  assert.equal(response.status, 200);
+  assert.equal(outcome instanceof Error, true);
+  assert.match(outcome.message, /upstream_timeout/);
+  assert.equal(aborted, true);
+  assert.equal(cancelled, true);
+});

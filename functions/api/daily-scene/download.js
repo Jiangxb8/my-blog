@@ -30,10 +30,16 @@ export async function onRequestGet({ request, data }) {
 
   try {
     const imageResponse = await fetchWithTimeout(fetcher, scene.originalUrl, timeoutMs);
-    if (!imageResponse.ok) return Response.redirect(originalUrl, 302);
+    if (!imageResponse.ok) {
+      await imageResponse.body?.cancel();
+      return Response.redirect(originalUrl, 302);
+    }
     const upstreamType = (imageResponse.headers.get('content-type') || '').split(';', 1)[0].trim().toLowerCase();
     const contentType = expectedContentType(scene.originalUrl);
-    if (!contentType || upstreamType !== contentType) return Response.redirect(originalUrl, 302);
+    if (!contentType || upstreamType !== contentType) {
+      await imageResponse.body?.cancel();
+      return Response.redirect(originalUrl, 302);
+    }
     return new Response(imageResponse.body, {
       status: 200,
       headers: {
