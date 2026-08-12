@@ -184,13 +184,13 @@ function renderHome(model) {
   <div class="personal-desktop">
     <div class="ambient-light" aria-hidden="true"></div>
     <header class="mobile-header">
-      <a class="mobile-brand" href="/" aria-label="Uriosh 首页"><img src="/img/personal-desktop/avatar-mountain.webp" alt="" width="44" height="44"><span>${escapeHtml(identity.name)}</span></a>
+      <a class="mobile-brand" href="/" aria-label="Uriosh 首页"><img src="/img/personal-desktop/avatar-uriosh.webp" alt="" width="44" height="44"><span>${escapeHtml(identity.name)}</span></a>
       <button class="mobile-menu-toggle icon-control" type="button" aria-controls="desktop-sidebar" aria-expanded="false" aria-label="打开导航">${icon('list')}</button>
     </header>
 
     <aside class="desktop-sidebar" id="desktop-sidebar">
       <div class="sidebar-profile">
-        <img src="/img/personal-desktop/avatar-mountain.webp" alt="" width="64" height="64">
+        <img src="/img/personal-desktop/avatar-uriosh.webp" alt="" width="64" height="64">
         <div><a href="/">${escapeHtml(identity.name)}</a><span><i aria-hidden="true"></i>${escapeHtml(identity.status)}</span></div>
       </div>
       <div class="sidebar-section">
@@ -229,7 +229,7 @@ function renderHome(model) {
 
       <section class="identity-object desktop-object" aria-labelledby="identity-heading">
         <a class="identity-link" href="${escapeHtml(safeUrl(routes.about))}" aria-label="了解 Uriosh">
-          <span class="identity-avatar-frame"><img class="identity-avatar" src="/img/personal-desktop/avatar-mountain.webp" alt="" width="180" height="180"></span>
+          <span class="identity-avatar-frame"><img class="identity-avatar" src="/img/personal-desktop/avatar-uriosh.webp" alt="" width="180" height="180"></span>
           <span class="identity-note"><h1 id="identity-heading">${escapeHtml(identity.heading)}</h1><p>${escapeHtml(identity.summary)}</p><span class="identity-more">了解更多${icon('arrow-right')}</span></span>
         </a>
       </section>

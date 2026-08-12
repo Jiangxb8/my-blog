@@ -161,3 +161,10 @@ test('escapes post and profile text before inserting it into HTML', () => {
   assert.match(html, /&lt;script&gt;alert\(1\)&lt;\/script&gt;/);
   assert.match(html, /&lt;b&gt;unsafe&lt;\/b&gt;/);
 });
+
+test('uses the supplied Uriosh portrait for every homepage identity avatar', () => {
+  const html = renderHome(model);
+  const matches = html.match(/\/img\/personal-desktop\/avatar-uriosh\.webp/g) || [];
+  assert.equal(matches.length, 3);
+  assert.doesNotMatch(html, /avatar-mountain\.webp/);
+});

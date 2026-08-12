@@ -124,3 +124,9 @@ test('escapes page data and rejects unsafe external URLs', () => {
   assert.doesNotMatch(html, /javascript:alert/);
   assert.doesNotMatch(html, /href=""/);
 });
+
+test('uses the supplied Uriosh portrait in the shared inner-page brand', () => {
+  const html = render('about');
+  assert.match(html, /class="inner-brand"[\s\S]*avatar-uriosh\.webp/);
+  assert.doesNotMatch(html, /avatar-mountain\.webp/);
+});

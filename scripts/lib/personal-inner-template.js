@@ -75,7 +75,7 @@ function normalizeInnerPost(post = {}) {
 function renderNav(route, routes) {
   const items = NAV.map(([key, label, iconName]) => `<a href="${escapeHtml(routes[key])}" aria-label="${label}"${route === key ? ' aria-current="page"' : ''}>${icon(iconName)}<span>${label}</span></a>`).join('');
   return `<header class="inner-floating-nav">
-    <a class="inner-brand" href="/" aria-label="Uriosh 首页"><img src="/img/personal-desktop/avatar-mountain.webp" alt="" width="44" height="44"><span>Uriosh</span></a>
+    <a class="inner-brand" href="/" aria-label="Uriosh 首页"><img src="/img/personal-desktop/avatar-uriosh.webp" alt="" width="44" height="44"><span>Uriosh</span></a>
     <nav aria-label="主要导航">${items}</nav>
     <div class="inner-utilities"><button class="inner-search-open" type="button" aria-label="搜索文章" aria-controls="inner-search">${icon('magnifying-glass')}</button><button class="inner-theme-toggle" type="button" aria-label="切换深色模式">${icon('sun')}</button><button class="inner-menu-toggle" type="button" aria-label="打开导航" aria-expanded="false">${icon('list')}</button></div>
   </header>`;
@@ -159,4 +159,3 @@ function renderInnerPage(context) {
 }
 
 module.exports = { renderInnerPage, normalizeInnerPost, escapeHtml };
-
