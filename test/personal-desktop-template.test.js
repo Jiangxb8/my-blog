@@ -73,15 +73,18 @@ test('renders enabled profile URLs with truthful external states', () => {
   assert.doesNotMatch(html, /href=""/);
 });
 
-test('renders QQ music as a truthful official-playlist fallback without autoplay', () => {
+test('renders QQ music with a native in-page player and secondary official fallback', () => {
   const html = renderHome(model);
 
   assert.match(html, /class="music-capsule"/);
   assert.match(html, /晴天 \(Live\)/);
-  assert.match(html, /href="https:\/\/c6\.y\.qq\.com\/base\/fcgi-bin\/u\?__=sgk12msraVev"/);
+  assert.match(html, /<audio[^>]+class="music-audio"[^>]+preload="none"/);
+  assert.match(html, /<button[^>]+class="round-control music-toggle"[^>]+aria-label="播放音乐"/);
+  assert.match(html, /class="music-fallback"[^>]+href="https:\/\/c6\.y\.qq\.com\/base\/fcgi-bin\/u\?__=sgk12msraVev"/);
+  assert.match(html, /class="music-status"[^>]*>点击播放<\/span>/);
   assert.match(html, /data-provider="qq" data-playlist-id="4641294751"/);
-  assert.doesNotMatch(html, /<audio/);
   assert.doesNotMatch(html, /autoplay/);
+  assert.doesNotMatch(html, /<a[^>]+class="round-control music-toggle"/);
 });
 
 test('removes redundant homepage pills and arrow controls', () => {
@@ -92,17 +95,35 @@ test('removes redundant homepage pills and arrow controls', () => {
   assert.doesNotMatch(html, /identity-dot/);
   assert.doesNotMatch(html, /article-arrow/);
   assert.doesNotMatch(html, /wander-arrow/);
-  assert.doesNotMatch(html, />随机漫游</);
 });
 
-test('renders the date as a calendar trigger with a real dialog', () => {
+test('renders an always-visible month calendar without a dialog', () => {
   const html = renderHome(model);
 
-  assert.match(html, /<button[^>]+class="date-disc desktop-object"[^>]+aria-controls="home-calendar"/);
-  assert.match(html, /<dialog[^>]+id="home-calendar"/);
+  assert.match(html, /<section class="calendar-card desktop-object"/);
   assert.match(html, /data-calendar-grid/);
-  assert.match(html, /aria-label="上一个月"/);
-  assert.match(html, /aria-label="下一个月"/);
+  assert.doesNotMatch(html, /id="home-calendar"/);
+  assert.doesNotMatch(html, /class="date-disc/);
+});
+
+test('renders random walk in the former date slot and embeds the month calendar', () => {
+  const html = renderHome(model);
+
+  assert.match(html, /<section class="wander-object desktop-object">[\s\S]*随机漫游[\s\S]*compass\.webp/);
+  assert.match(html, /<section class="calendar-card desktop-object"/);
+  assert.match(html, /data-calendar-grid/);
+  assert.doesNotMatch(html, /class="date-disc/);
+  assert.doesNotMatch(html, /id="home-calendar"/);
+});
+
+test('renders site statistics as loading state without fabricated values', () => {
+  const html = renderHome(model);
+
+  assert.match(html, /class="site-stats"/);
+  assert.match(html, /data-stat="views"[^>]*>—<\/strong>/);
+  assert.match(html, /data-stat="likes"[^>]*>—<\/strong>/);
+  assert.match(html, /class="[^"]*site-like-toggle[^"]*"[^>]+aria-pressed="false"/);
+  assert.match(html, /class="stats-mode"[^>]*>正在读取<\/span>/);
 });
 
 test('escapes post and profile text before inserting it into HTML', () => {

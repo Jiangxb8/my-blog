@@ -3,8 +3,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const statsRoute = require('../functions/api/site-stats');
-const likeRoute = require('../functions/api/site-stats/like');
+const statsRoute = import('../functions/api/site-stats.js');
+const likeRoute = import('../functions/api/site-stats/like.js');
 
 function memoryKv(initial = {}) {
   const values = new Map(Object.entries(initial));
@@ -16,13 +16,14 @@ function memoryKv(initial = {}) {
 }
 
 test('site stats increments one anonymous visitor only once', async () => {
+  const { onRequestGet } = await statsRoute;
   const kv = memoryKv();
-  const first = await statsRoute.onRequestGet({
+  const first = await onRequestGet({
     env: { SITE_STATS: kv },
     request: new Request('https://uriosh.com/api/site-stats')
   });
   const visitorCookie = first.headers.get('set-cookie').split(';')[0];
-  const second = await statsRoute.onRequestGet({
+  const second = await onRequestGet({
     env: { SITE_STATS: kv },
     request: new Request('https://uriosh.com/api/site-stats', { headers: { cookie: visitorCookie } })
   });
@@ -32,11 +33,12 @@ test('site stats increments one anonymous visitor only once', async () => {
 });
 
 test('like route toggles the current anonymous visitor without going negative', async () => {
+  const { onRequestPost } = await likeRoute;
   const kv = memoryKv({ views: '4', likes: '0' });
   const request = new Request('https://uriosh.com/api/site-stats/like', { method: 'POST' });
-  const liked = await likeRoute.onRequestPost({ env: { SITE_STATS: kv }, request });
+  const liked = await onRequestPost({ env: { SITE_STATS: kv }, request });
   const visitorCookie = liked.headers.get('set-cookie').split(';')[0];
-  const unliked = await likeRoute.onRequestPost({
+  const unliked = await onRequestPost({
     env: { SITE_STATS: kv },
     request: new Request('https://uriosh.com/api/site-stats/like', { method: 'POST', headers: { cookie: visitorCookie } })
   });
@@ -44,4 +46,3 @@ test('like route toggles the current anonymous visitor without going negative', 
   assert.deepEqual(await liked.json(), { views: 4, likes: 1, liked: true, mode: 'cloud' });
   assert.deepEqual(await unliked.json(), { views: 4, likes: 0, liked: false, mode: 'cloud' });
 });
-

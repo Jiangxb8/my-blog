@@ -1,47 +1,40 @@
-# Personal Desktop Design QA
+# Product Design QA
 
-## Result
+- source visual truth: `/var/folders/_w/f3ynkrt52v1f2zg1c4bd1k400000gn/T/codex-clipboard-880c3f32-79a4-4962-bbe0-e3a56137a6c5.png`
+- implementation screenshot: `/Users/uriosh/D/Myself/blog/my-blog/docs/design-qa/home-1894x1093.png`
+- combined comparison: `/Users/uriosh/D/Myself/blog/my-blog/docs/design-qa/source-vs-implementation.png`
+- responsive evidence: `/Users/uriosh/D/Myself/blog/my-blog/docs/design-qa/home-390x844.png`
+- viewport: 1894 × 1093 CSS px desktop; 390 × 844 CSS px mobile
+- source pixels: 3788 × 2186 (`@2x`, normalized to 1894 × 1093)
+- implementation pixels: 1894 × 1093 at device scale factor 1
+- state: homepage, light theme, loaded QQ playlist, local-preview stats
 
-`passed`
+## Full-view comparison evidence
 
-## Visual truth and normalization
+The normalized comparison confirms the intended hierarchy and asymmetry: persistent left rail; daily scene, music and random-walk objects on top; larger identity/latest regions in the middle; projects, permanent calendar and moments on the bottom. The implementation intentionally raises the content stage and adds the requested stats panel, so its sidebar is taller and the right group is slightly higher than the source annotation.
 
-- Source visual truth: `docs/superpowers/specs/assets/2026-08-12-personal-desktop-homepage.png`
-- Implementation capture: `artifacts/personal-desktop-home-light.png`
-- Comparison sheet: `artifacts/personal-desktop-comparison.png` (source left, implementation right)
-- Viewport and source size: 1486 × 1058 CSS pixels
-- Implementation capture size: 1486 × 1058 pixels at 1× density
-- States checked: desktop light, desktop dark, tablet, mobile, open mobile navigation, search results, scene shuffle
+## Focused region evidence
 
-## Full-view comparison
+- Music: native button remains on-page; test playback reached `readyState: 4` and advanced past 35 seconds. The official QQ link remains secondary. Third-party cover failures fall back to the checked-in local cover.
+- Calendar: Monday-first headers, all current-month days and the highlighted current day are visible without opening a dialog.
+- Sidebar: Find Me sits directly after navigation, followed by visible local/cloud data mode, visits and an accessible like button.
+- Mobile: no horizontal document overflow; identity, latest, scene, player, random walk, projects, calendar and moments preserve a readable single-column order.
 
-The implementation preserves the approved composition rather than copying it mechanically: a restrained left navigation rail, a wide Today View, a floating calendar, an organic identity note, a dominant latest-article object, and smaller project, wander, and moment objects. The final implementation intentionally gives the Today View the unused music width because no authorized local audio source exists.
+## Required fidelity surfaces
 
-Evidence:
+- Fonts and typography: system SF/PingFang stack, restrained weights and readable UI hierarchy match the selected Mac-like direction. No blocking wrapping or truncation remains.
+- Spacing and layout rhythm: desktop canvas is raised, scene width is restrained, and the lower row has distinct project/calendar/moments silhouettes with sufficient whitespace.
+- Colors and visual tokens: existing fog-white, charcoal and sage tokens remain consistent in light and dark states; no source-blue palette was introduced.
+- Image quality and asset fidelity: supplied local landscape, pen, compass, project and moment imagery remain sharp and correctly masked; no placeholder or code-drawn replacement is present.
+- Copy and content: `随机漫游`, `QQ 音乐`, `CALENDAR`, `SITE DATA`, full social names and explicit player/stat states are truthful and visible.
 
-- `artifacts/personal-desktop-home-light.png`
-- `artifacts/personal-desktop-home-dark.png`
-- `artifacts/personal-desktop-home-tablet.png`
-- `artifacts/personal-desktop-home-mobile.png`
+## Comparison history
 
-## Focused-region comparison
+1. Earlier P1: music control navigated to QQ instead of playing. Fixed with native `<audio>`, playlist loading, play/pause/progress/error states and a secondary QQ link. Post-fix playback advanced in the local browser without navigation.
+2. Earlier P2: date disc occupied the top-right and the calendar required a dialog. Fixed by moving random walk into that slot and embedding the month calendar in the lower center.
+3. Earlier P2: Find Me was pinned too low and no statistics were present. Fixed by moving it upward and adding shared Cloudflare/local-preview stats below it.
+4. Earlier P2: remote album art could render broken. Fixed with a local-cover error fallback; post-fix combined evidence shows a complete music capsule.
 
-- Sidebar: `artifacts/personal-desktop-focus-sidebar.png` confirms consistent icon alignment, label naming, small profile hierarchy, active state, and visibly disabled unavailable links.
-- Main content: `artifacts/personal-desktop-focus-content.png` confirms distinct visual weights, continuous organic radii, safe arrow placement, and breathing room between the identity, article, and supporting objects.
+No actionable P0/P1/P2 findings remain. A P3 constraint remains: QQ playback depends on regional rights and the third-party parser; the UI exposes a truthful error state and official fallback for that condition.
 
-## Iteration history
-
-1. Initial desktop pass found a P1 empty upper-right region when music was unavailable, plus P2 hard clipped corners, identity-title wrapping, a clipped article arrow, and a 5 px desktop overflow.
-2. The no-music state now expands Today View; hard clip paths were replaced with continuous radii; the identity title is compact and non-wrapping on desktop; the article arrow moved inside the object; the viewport no longer overflows.
-3. The second pass found a single-state Today View and a root-route race. Two additional local scenes were added, and `hexo-generator-index-pin-top` was removed because it ignored `index_generator.path` and could overwrite the Personal Desktop root page.
-4. The final pass changed the identity title to the same system sans family as the approved direction, removed four obsolete CSS/JS assets, and repeated desktop/mobile visual inspection. No P0, P1, or P2 findings remain.
-
-## Interaction and accessibility checks
-
-- Search opens as a dialog and returns the article `给互联网留下一点痕迹`.
-- Theme switching persists after reload.
-- Today View cycles among three local images.
-- Mobile search, theme, and menu controls stay visible without horizontal overflow.
-- All actionable controls are semantic links or buttons with accessible names; focus-visible styling and reduced-motion fallbacks are present.
-- GitHub and email are active. 稀土掘金 and ResearchGate remain visibly disabled until real profile URLs are supplied.
-- The root page produced zero browser console errors in a clean session.
+final result: passed

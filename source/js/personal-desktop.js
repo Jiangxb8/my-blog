@@ -46,9 +46,6 @@
 
   function initDate() {
     const calendar = core.formatCalendar(new Date(), 'Asia/Shanghai');
-    document.querySelectorAll('.date-month').forEach(node => { node.textContent = calendar.month; });
-    document.querySelectorAll('.date-day').forEach(node => { node.textContent = calendar.day; });
-    document.querySelectorAll('.date-weekday').forEach(node => { node.textContent = calendar.weekday; });
     document.querySelectorAll('.scene-date').forEach(node => {
       node.textContent = `${calendar.month}.${calendar.day}`;
     });
@@ -65,56 +62,220 @@
     image.alt = scene.alt || '';
   }
 
-  function initCalendarDialog() {
-    const trigger = document.querySelector('.date-disc');
-    const dialog = document.getElementById('home-calendar');
-    const grid = dialog?.querySelector('[data-calendar-grid]');
-    const label = dialog?.querySelector('[data-calendar-label]');
-    if (!trigger || !dialog || !grid || !label) return;
-
+  function initCalendarCard() {
+    const card = document.querySelector('.calendar-card');
+    const grid = card?.querySelector('[data-calendar-grid]');
+    const label = card?.querySelector('[data-calendar-label]');
+    if (!card || !grid || !label) return;
     const today = new Date();
-    let visibleYear = today.getFullYear();
-    let visibleMonth = today.getMonth();
+    const calendar = core.buildMonthCalendar(today.getFullYear(), today.getMonth(), today);
+    const date = core.formatCalendar(today, 'Asia/Shanghai');
+    label.textContent = `${today.getFullYear()}/${today.getMonth() + 1}/${Number(date.day)} ${date.weekday}`;
+    grid.replaceChildren(...calendar.cells.map(cell => {
+      const day = document.createElement('span');
+      day.textContent = cell.inMonth ? String(cell.day) : '';
+      day.className = `calendar-day${cell.inMonth ? '' : ' is-outside'}${cell.isToday ? ' is-today' : ''}`;
+      if (cell.isToday) day.setAttribute('aria-current', 'date');
+      return day;
+    }));
+  }
 
-    const render = () => {
-      const calendar = core.buildMonthCalendar(visibleYear, visibleMonth, today);
-      label.textContent = calendar.label;
-      grid.replaceChildren(...calendar.cells.map(cell => {
-        const day = document.createElement('span');
-        day.textContent = String(cell.day);
-        day.className = `calendar-day${cell.inMonth ? '' : ' is-outside'}${cell.isToday ? ' is-today' : ''}`;
-        if (cell.isToday) day.setAttribute('aria-current', 'date');
-        return day;
-      }));
+  function initMusic() {
+    const player = document.querySelector('.music-capsule');
+    const audio = player?.querySelector('.music-audio');
+    const toggle = player?.querySelector('.music-toggle');
+    const title = player?.querySelector('[data-music-title]');
+    const artist = player?.querySelector('[data-music-artist]');
+    const cover = player?.querySelector('.music-cover');
+    const status = player?.querySelector('.music-status');
+    const progress = player?.querySelector('.music-progress i');
+    if (!player || !audio || !toggle || !title || !artist || !cover || !status || !progress) return;
+
+    let tracks = [];
+    let trackIndex = 0;
+    let loading;
+    let wantsPlayback = false;
+    let failedTracks = 0;
+    const localCover = cover?.getAttribute('src') || '';
+
+    const setPlayingState = playing => {
+      player.classList.toggle('is-playing', playing);
+      toggle.setAttribute('aria-label', playing ? '暂停音乐' : '播放音乐');
+      const icon = toggle.querySelector('.ph');
+      if (icon) icon.className = `ph ph-${playing ? 'pause-fill' : 'play-fill'}`;
     };
 
-    trigger.addEventListener('click', () => {
-      render();
-      dialog.showModal();
-      dialog.querySelector('.calendar-close')?.focus();
+    const setTrack = index => {
+      if (!tracks.length) return;
+      trackIndex = (index + tracks.length) % tracks.length;
+      const track = tracks[trackIndex];
+      audio.src = track.url;
+      title.textContent = track.title;
+      artist.textContent = track.artist;
+      cover.src = track.cover;
+      status.textContent = '点击播放';
+      progress.style.width = '0%';
+    };
+
+    const fetchPlaylist = async () => {
+      const endpoints = [player.dataset.playlistApi, player.dataset.playlistFallbackApi].filter(Boolean);
+      for (const endpoint of endpoints) {
+        try {
+          const response = await fetch(endpoint, { headers: { accept: 'application/json' } });
+          if (!response.ok) continue;
+          const normalized = core.normalizePlaylistPayload(await response.json());
+          if (normalized.length) return normalized;
+        } catch (_error) {
+          // Try the next source. The final state below remains explicit if every source fails.
+        }
+      }
+      throw new Error('playlist unavailable');
+    };
+
+    const loadPlaylist = () => {
+      if (tracks.length) return Promise.resolve(tracks);
+      if (!loading) {
+        status.textContent = '歌单加载中';
+        loading = fetchPlaylist().then(result => {
+          tracks = result;
+          setTrack(0);
+          return tracks;
+        }).catch(error => {
+          status.textContent = '站内播放暂不可用';
+          player.classList.add('has-error');
+          throw error;
+        });
+      }
+      return loading;
+    };
+
+    const playCurrent = async () => {
+      try {
+        await loadPlaylist();
+        status.textContent = '连接音源中';
+        await audio.play();
+      } catch (error) {
+        if (error?.name === 'NotAllowedError') status.textContent = '请再点击一次播放';
+        setPlayingState(false);
+      }
+    };
+
+    toggle.addEventListener('click', () => {
+      if (!audio.paused) {
+        wantsPlayback = false;
+        audio.pause();
+        return;
+      }
+      wantsPlayback = true;
+      playCurrent();
     });
-    dialog.querySelector('.calendar-previous')?.addEventListener('click', () => {
-      visibleMonth -= 1;
-      if (visibleMonth < 0) { visibleMonth = 11; visibleYear -= 1; }
-      render();
+
+    audio.addEventListener('play', () => {
+      failedTracks = 0;
+      status.textContent = '正在播放';
+      setPlayingState(true);
     });
-    dialog.querySelector('.calendar-next')?.addEventListener('click', () => {
-      visibleMonth += 1;
-      if (visibleMonth > 11) { visibleMonth = 0; visibleYear += 1; }
-      render();
+    audio.addEventListener('pause', () => {
+      if (!audio.ended) status.textContent = '已暂停';
+      setPlayingState(false);
     });
-    dialog.querySelector('.calendar-today')?.addEventListener('click', () => {
-      visibleYear = today.getFullYear();
-      visibleMonth = today.getMonth();
-      render();
+    audio.addEventListener('timeupdate', () => {
+      const percent = audio.duration ? (audio.currentTime / audio.duration) * 100 : 0;
+      progress.style.width = `${Math.min(100, Math.max(0, percent))}%`;
     });
-    dialog.querySelector('.calendar-close')?.addEventListener('click', () => dialog.close());
-    dialog.addEventListener('click', event => {
-      const rect = dialog.getBoundingClientRect();
-      if (event.clientX < rect.left || event.clientX > rect.right
-        || event.clientY < rect.top || event.clientY > rect.bottom) dialog.close();
+    audio.addEventListener('ended', () => {
+      if (!tracks.length) return;
+      setTrack(trackIndex + 1);
+      if (wantsPlayback) playCurrent();
     });
-    dialog.addEventListener('close', () => trigger.focus());
+    audio.addEventListener('error', () => {
+      if (!wantsPlayback || !tracks.length) return;
+      failedTracks += 1;
+      if (failedTracks >= Math.min(tracks.length, 6)) {
+        wantsPlayback = false;
+        status.textContent = '音源受限，请使用 QQ 歌单';
+        player.classList.add('has-error');
+        setPlayingState(false);
+        return;
+      }
+      setTrack(trackIndex + 1);
+      playCurrent();
+    });
+    cover.addEventListener('error', () => {
+      if (localCover && cover.getAttribute('src') !== localCover) cover.src = localCover;
+    });
+
+    loadPlaylist().catch(() => {});
+  }
+
+  function initSiteStats() {
+    const panel = document.querySelector('.site-stats');
+    const viewsNode = panel?.querySelector('[data-stat="views"]');
+    const likesNode = panel?.querySelector('[data-stat="likes"]');
+    const modeNode = panel?.querySelector('.stats-mode');
+    const likeButton = panel?.querySelector('.site-like-toggle');
+    if (!panel || !viewsNode || !likesNode || !modeNode || !likeButton) return;
+
+    const localPreview = ['localhost', '127.0.0.1', '::1'].includes(window.location.hostname);
+    const formatter = new Intl.NumberFormat('zh-CN', { notation: 'compact', maximumFractionDigits: 1 });
+    let state = core.normalizeSiteStats({});
+
+    const render = value => {
+      state = core.normalizeSiteStats(value);
+      viewsNode.textContent = state.views === null ? '—' : formatter.format(state.views);
+      likesNode.textContent = state.likes === null ? '—' : formatter.format(state.likes);
+      modeNode.textContent = state.mode === 'cloud' ? '云端同步' : state.mode === 'local' ? '本机预览' : '暂不可用';
+      likeButton.setAttribute('aria-pressed', String(state.liked));
+      likeButton.classList.toggle('is-liked', state.liked);
+      const icon = likeButton.querySelector('.ph');
+      if (icon) icon.className = `ph ph-${state.liked ? 'heart-fill' : 'heart'}`;
+      likeButton.disabled = state.likes === null;
+    };
+
+    const readLocal = () => {
+      let views = Number.parseInt(localStorage.getItem('uriosh-local-views') || '0', 10) || 0;
+      if (!sessionStorage.getItem('uriosh-local-viewed')) {
+        views += 1;
+        localStorage.setItem('uriosh-local-views', String(views));
+        sessionStorage.setItem('uriosh-local-viewed', '1');
+      }
+      return {
+        views,
+        likes: Number.parseInt(localStorage.getItem('uriosh-local-likes') || '0', 10) || 0,
+        liked: localStorage.getItem('uriosh-local-liked') === '1',
+        mode: 'local'
+      };
+    };
+
+    const load = async () => {
+      if (localPreview) return readLocal();
+      const response = await fetch('/api/site-stats', { headers: { accept: 'application/json' } });
+      if (!response.ok) throw new Error('stats unavailable');
+      return response.json();
+    };
+
+    load().then(render).catch(() => render({}));
+
+    likeButton.addEventListener('click', async () => {
+      likeButton.disabled = true;
+      try {
+        if (state.mode === 'local') {
+          const liked = !state.liked;
+          const likes = Math.max(0, state.likes + (liked ? 1 : -1));
+          localStorage.setItem('uriosh-local-liked', liked ? '1' : '0');
+          localStorage.setItem('uriosh-local-likes', String(likes));
+          render({ ...state, liked, likes });
+          return;
+        }
+        const response = await fetch('/api/site-stats/like', { method: 'POST', headers: { accept: 'application/json' } });
+        if (!response.ok) throw new Error('like unavailable');
+        render(await response.json());
+      } catch (_error) {
+        modeNode.textContent = '同步失败';
+      } finally {
+        likeButton.disabled = state.likes === null;
+      }
+    });
   }
 
   function initWander(articlePaths) {
@@ -248,7 +409,9 @@
   const runtime = readRuntimeData();
   initTheme();
   initDate();
-  initCalendarDialog();
+  initCalendarCard();
+  initMusic();
+  initSiteStats();
   initScenes(Array.isArray(runtime.scenes) ? runtime.scenes : []);
   initWander(Array.isArray(runtime.articlePaths) ? runtime.articlePaths : []);
   initMobileMenu();

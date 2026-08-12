@@ -65,10 +65,39 @@ function renderSocialLink(link) {
 
 function renderMusic(music) {
   if (!music) return '';
-  return `<section class="music-capsule" aria-label="QQ 音乐歌单" data-provider="${escapeHtml(music.provider)}" data-playlist-id="${escapeHtml(music.playlistId)}">
+  const playlistId = String(music.playlistId || '').replace(/\D/g, '');
+  const apiUrl = `/api/music/playlist?id=${encodeURIComponent(playlistId)}`;
+  const fallbackApiUrl = `https://api.injahow.cn/meting/?server=tencent&type=playlist&id=${encodeURIComponent(playlistId)}`;
+  return `<section class="music-capsule" aria-label="QQ 音乐歌单" data-provider="${escapeHtml(music.provider)}" data-playlist-id="${escapeHtml(playlistId)}" data-playlist-api="${escapeHtml(apiUrl)}" data-playlist-fallback-api="${escapeHtml(fallbackApiUrl)}">
     <img class="music-cover" src="${escapeHtml(safeUrl(music.cover))}" alt="" width="72" height="72">
-    <div class="music-copy"><span class="music-kicker">正在听</span><strong>${escapeHtml(music.songTitle || music.title)}</strong><span>${escapeHtml(music.artist)}</span><span class="music-progress" aria-hidden="true"><i></i></span></div>
-    <a class="round-control music-toggle" href="${escapeHtml(safeUrl(music.shareUrl))}" target="_blank" rel="noopener noreferrer" aria-label="在 QQ 音乐播放 ${escapeHtml(music.songTitle || music.title)}">${icon('play-fill')}</a>
+    <div class="music-copy">
+      <span class="music-kicker">QQ 音乐</span>
+      <strong data-music-title>${escapeHtml(music.songTitle || music.title)}</strong>
+      <span data-music-artist>${escapeHtml(music.artist)}</span>
+      <span class="music-status" aria-live="polite">点击播放</span>
+      <span class="music-progress" aria-hidden="true"><i></i></span>
+      <a class="music-fallback" href="${escapeHtml(safeUrl(music.shareUrl))}" target="_blank" rel="noopener noreferrer">QQ 歌单${icon('arrow-up-right')}</a>
+    </div>
+    <button class="round-control music-toggle" type="button" aria-label="播放音乐">${icon('play-fill')}</button>
+    <audio class="music-audio" preload="none"></audio>
+  </section>`;
+}
+
+function renderSiteStats() {
+  return `<section class="site-stats" aria-labelledby="site-stats-title">
+    <div class="stats-heading"><p class="sidebar-label" id="site-stats-title">SITE DATA</p><span class="stats-mode" aria-live="polite">正在读取</span></div>
+    <div class="stats-grid">
+      <span class="stat-item">${icon('eye')}<span>访问</span><strong data-stat="views">—</strong></span>
+      <button class="stat-item site-like-toggle" type="button" aria-label="为网站点赞" aria-pressed="false">${icon('heart')}<span>点赞</span><strong data-stat="likes">—</strong></button>
+    </div>
+  </section>`;
+}
+
+function renderCalendar() {
+  return `<section class="calendar-card desktop-object" aria-labelledby="calendar-title">
+    <header><span class="calendar-kicker">CALENDAR</span><strong id="calendar-title" data-calendar-label>2026/8/12 WED</strong></header>
+    <div class="calendar-weekdays" aria-hidden="true"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div>
+    <div class="calendar-grid" data-calendar-grid aria-label="本月日历"></div>
   </section>`;
 }
 
@@ -160,6 +189,7 @@ function renderHome(model) {
         <p class="sidebar-label">FIND ME</p>
         <div class="social-grid">${social.map(renderSocialLink).join('')}</div>
       </div>
+      ${renderSiteStats()}
     </aside>
 
     <main class="desktop-canvas${model.music ? ' has-music' : ' without-music'}">
@@ -178,9 +208,12 @@ function renderHome(model) {
 
       ${renderMusic(model.music)}
 
-      <button class="date-disc desktop-object" type="button" aria-label="打开月历" aria-haspopup="dialog" aria-controls="home-calendar">
-        <span class="date-month">08</span><span class="date-day">12</span><span class="date-weekday">WED</span>
-      </button>
+      <section class="wander-object desktop-object">
+        <span class="wander-label">随机漫游</span>
+        <button class="wander-button" type="button"${articlePaths.length ? '' : ' disabled'} aria-label="随机阅读一篇文章">
+          <img src="/img/personal-desktop/compass.webp" alt="" width="220" height="220" loading="lazy">
+        </button>
+      </section>
 
       <section class="identity-object desktop-object" aria-labelledby="identity-heading">
         <img class="identity-avatar" src="/img/personal-desktop/avatar-mountain.webp" alt="" width="180" height="180">
@@ -189,13 +222,7 @@ function renderHome(model) {
 
       ${renderLatest(model.latest, routes)}
       ${renderProjects(projects, routes)}
-
-      <section class="wander-object desktop-object">
-        <button class="wander-button" type="button"${articlePaths.length ? '' : ' disabled'} aria-label="随机阅读一篇文章">
-          <img src="/img/personal-desktop/compass.webp" alt="" width="220" height="220" loading="lazy">
-        </button>
-      </section>
-
+      ${renderCalendar()}
       ${renderMoments(moments, routes)}
     </main>
   </div>
@@ -206,18 +233,6 @@ function renderHome(model) {
       <label class="search-field">${icon('magnifying-glass')}<input type="search" name="query" autocomplete="off" placeholder="输入标题或关键词" aria-label="搜索关键词"></label>
       <div class="search-results" role="status" aria-live="polite"><p>输入关键词开始搜索。</p></div>
     </form>
-  </dialog>
-  <dialog class="home-calendar" id="home-calendar">
-    <div class="calendar-panel">
-      <header>
-        <button class="icon-control calendar-previous" type="button" aria-label="上一个月">${icon('caret-left')}</button>
-        <div><span class="eyebrow">月历</span><h2 data-calendar-label>2026年8月</h2></div>
-        <button class="icon-control calendar-next" type="button" aria-label="下一个月">${icon('caret-right')}</button>
-      </header>
-      <div class="calendar-weekdays" aria-hidden="true"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div>
-      <div class="calendar-grid" data-calendar-grid aria-label="月份日期"></div>
-      <footer><button class="calendar-today" type="button">回到今天</button><button class="calendar-close" type="button">关闭</button></footer>
-    </div>
   </dialog>
   <script type="application/json" id="personal-desktop-data">${runtimeData}</script>
 </body>

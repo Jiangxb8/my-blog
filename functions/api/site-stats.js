@@ -1,8 +1,6 @@
-'use strict';
+import { json, visitor, number, current } from './_stats-store.js';
 
-const { json, visitor, number, current } = require('./_stats-store');
-
-async function onRequestGet({ env, request }) {
+export async function onRequestGet({ env, request }) {
   const kv = env?.SITE_STATS;
   if (!kv) return json({ views: null, likes: null, liked: false, mode: 'unavailable' }, null, 503);
   const identity = visitor(request);
@@ -12,6 +10,3 @@ async function onRequestGet({ env, request }) {
   }
   return json(await current(kv, identity.id), identity.fresh ? identity.id : null);
 }
-
-module.exports = { onRequestGet };
-

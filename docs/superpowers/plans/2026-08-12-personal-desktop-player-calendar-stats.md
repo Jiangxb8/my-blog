@@ -32,10 +32,10 @@
 - Produces `normalizePlaylistPayload(payload)` returning safe `{ title, artist, cover, url }` tracks.
 - Produces stats JSON `{ views: number|null, likes: number|null, liked: boolean, mode: "cloud"|"local"|"unavailable" }`.
 
-- [ ] Write failing pure tests for valid/invalid playlist payloads and nonnegative statistics.
-- [ ] Run the focused tests and confirm missing helpers/routes are the failure reason.
-- [ ] Implement minimal payload validation and Cloudflare handlers with anonymous cookie deduplication.
-- [ ] Run focused tests until green and commit `feat: add music and site stats contracts`.
+- [x] Write failing pure tests for valid/invalid playlist payloads and nonnegative statistics.
+- [x] Run the focused tests and confirm missing helpers/routes are the failure reason.
+- [x] Implement minimal payload validation and Cloudflare handlers with anonymous cookie deduplication.
+- [x] Run focused tests until green and commit `feat: add music and site stats contracts`.
 
 ### Task 2: Replace homepage music fallback with native playback
 
@@ -49,11 +49,11 @@
 - Renders one `<audio class="music-audio" preload="none">` and one `<button class="music-toggle">`.
 - Fetches `/api/music/playlist?id=4641294751`; optional static `source/_data` fallback follows the same schema.
 
-- [ ] Write failing template assertions for audio, button, progress, error copy, and a secondary QQ link.
-- [ ] Run the template test and verify red.
-- [ ] Implement `initMusic()` with loading, playing, paused, ended and error states; never fake progress.
-- [ ] Style all states and keep the control reachable by keyboard.
-- [ ] Run tests and commit `feat: enable in-page qq music playback`.
+- [x] Write failing template assertions for audio, button, progress, error copy, and a secondary QQ link.
+- [x] Run the template test and verify red.
+- [x] Implement `initMusic()` with loading, playing, paused, ended and error states; never fake progress.
+- [x] Style all states and keep the control reachable by keyboard.
+- [x] Run tests and commit `feat: enable in-page qq music playback`.
 
 ### Task 3: Recompose the desktop grid and embedded calendar
 
@@ -67,11 +67,11 @@
 - Renders `.wander-object` in grid column 4/row 1 with visible `随机漫游`.
 - Renders `.calendar-card` in the bottom center and `.moments-object` at its right.
 
-- [ ] Add failing assertions for component order, visible copy and removal of the date dialog/disc.
-- [ ] Run the template test and verify red.
-- [ ] Replace the dialog with an always-visible month card powered by `buildMonthCalendar()`.
-- [ ] Move the content canvas up 28–40px; move Find Me up and add Site Data below it.
-- [ ] Implement responsive order and no-overflow rules; commit `feat: recompose homepage desktop objects`.
+- [x] Add failing assertions for component order, visible copy and removal of the date dialog/disc.
+- [x] Run the template test and verify red.
+- [x] Replace the dialog with an always-visible month card powered by `buildMonthCalendar()`.
+- [x] Move the content canvas up 28–40px; move Find Me up and add Site Data below it.
+- [x] Implement responsive order and no-overflow rules; commit `feat: recompose homepage desktop objects`.
 
 ### Task 4: Add truthful visits and likes UI
 
@@ -85,10 +85,10 @@
 - Renders `.site-stats`, `[data-stat="views"]`, `[data-stat="likes"]`, and `.site-like-toggle`.
 - Uses Cloudflare API when available; uses labeled local preview storage only on localhost.
 
-- [ ] Write failing HTML contract tests for non-fabricated loading text and accessible like state.
-- [ ] Run tests and verify red.
-- [ ] Implement fetch/toggle/local fallback with `Intl.NumberFormat` formatting.
-- [ ] Style loading, cloud, local and unavailable states; commit `feat: add personal desktop site stats`.
+- [x] Write failing HTML contract tests for non-fabricated loading text and accessible like state.
+- [x] Run tests and verify red.
+- [x] Implement fetch/toggle/local fallback with `Intl.NumberFormat` formatting.
+- [x] Style loading, cloud, local and unavailable states; commit `feat: add personal desktop site stats`.
 
 ### Task 5: Verify against the selected references
 
@@ -99,8 +99,8 @@
 **Interfaces:**
 - Provides same-viewport comparison evidence for the annotated current page, yysuni calendar/player reference and the final implementation.
 
-- [ ] Run `npm test`, clean build and task-scoped `git diff --check`.
-- [ ] Verify play/pause/error, embedded calendar, random walk, likes, theme, search and mobile menu in-browser.
-- [ ] Capture 1486×1058 and 390×844 light/dark evidence and a combined comparison.
-- [ ] Fix all P0/P1/P2 mismatches; record `final result: passed`.
-- [ ] Commit `test: verify player calendar and stats redesign` and keep the local preview open.
+- [x] Run `npm test`, clean build and task-scoped `git diff --check`.
+- [x] Verify play/pause/error, embedded calendar, random walk, likes, theme, search and mobile menu in-browser.
+- [x] Capture 1486×1058 and 390×844 light/dark evidence and a combined comparison.
+- [x] Fix all P0/P1/P2 mismatches; record `final result: passed`.
+- [x] Commit `test: verify player calendar and stats redesign` and keep the local preview open.
