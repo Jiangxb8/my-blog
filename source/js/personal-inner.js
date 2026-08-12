@@ -2,7 +2,11 @@
   'use strict';
 
   const root = document.documentElement;
-  if (!root.hasAttribute('data-personal-inner')) return;
+  const isStandalone = root.hasAttribute('data-personal-inner');
+  if (!isStandalone) {
+    if (document.body?.dataset.type === 'anzhiyu') root.classList.add('personal-inner-theme');
+    return;
+  }
 
   function setTheme(theme, persist) {
     root.setAttribute('data-theme', theme);
@@ -91,4 +95,3 @@
   initWritingTabs();
   initSearch();
 }());
-
