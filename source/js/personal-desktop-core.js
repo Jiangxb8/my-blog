@@ -67,6 +67,34 @@
     };
   }
 
+  function isHttpsUrl(value) {
+    try {
+      return new URL(String(value || '')).protocol === 'https:';
+    } catch (_error) {
+      return false;
+    }
+  }
+
+  function normalizePlaylistPayload(payload) {
+    if (!Array.isArray(payload)) return [];
+    return payload.map(track => ({
+      title: String(track?.title || track?.name || '').trim(),
+      artist: String(track?.artist || '').trim(),
+      url: String(track?.url || '').trim(),
+      cover: String(track?.cover || track?.pic || '').trim()
+    })).filter(track => track.title && track.artist && isHttpsUrl(track.url) && isHttpsUrl(track.cover));
+  }
+
+  function normalizeSiteStats(payload) {
+    const views = Number.isInteger(payload?.views) && payload.views >= 0 ? payload.views : null;
+    const likes = Number.isInteger(payload?.likes) && payload.likes >= 0 ? payload.likes : null;
+    const mode = payload?.mode === 'cloud' || payload?.mode === 'local' ? payload.mode : 'unavailable';
+    if (views === null || likes === null) {
+      return { views: null, likes: null, liked: false, mode: 'unavailable' };
+    }
+    return { views, likes, liked: payload?.liked === true, mode };
+  }
+
   function resolveTheme(savedTheme, systemPrefersDark) {
     if (savedTheme === 'light' || savedTheme === 'dark') return savedTheme;
     return systemPrefersDark ? 'dark' : 'light';
@@ -87,6 +115,8 @@
     chooseRandomPath,
     formatCalendar,
     buildMonthCalendar,
+    normalizePlaylistPayload,
+    normalizeSiteStats,
     resolveTheme,
     filterSearchEntries
   };

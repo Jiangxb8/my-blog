@@ -9,6 +9,8 @@ const {
   chooseRandomPath,
   formatCalendar,
   buildMonthCalendar,
+  normalizePlaylistPayload,
+  normalizeSiteStats,
   resolveTheme,
   filterSearchEntries
 } = require('../source/js/personal-desktop-core');
@@ -52,6 +54,34 @@ test('month calendar returns a Monday-first six-week grid and marks today', () =
   assert.deepEqual(calendar.cells.slice(0, 6).map(cell => cell.day), [27, 28, 29, 30, 31, 1]);
   assert.equal(calendar.cells.find(cell => cell.isToday).day, 12);
   assert.equal(calendar.cells.find(cell => cell.day === 1 && cell.inMonth).weekday, 5);
+});
+
+test('playlist payload keeps only complete https audio tracks', () => {
+  assert.deepEqual(normalizePlaylistPayload([
+    { name: '晴天', artist: '周杰伦', url: 'https://music.example/track.mp3', pic: 'https://music.example/cover.jpg' },
+    { name: '缺少音频', artist: '某人', url: '', pic: 'https://music.example/cover.jpg' },
+    { name: '不安全', artist: '某人', url: 'javascript:alert(1)', pic: '/cover.jpg' }
+  ]), [{
+    title: '晴天',
+    artist: '周杰伦',
+    url: 'https://music.example/track.mp3',
+    cover: 'https://music.example/cover.jpg'
+  }]);
+});
+
+test('site stats never expose negative or fabricated values', () => {
+  assert.deepEqual(normalizeSiteStats({ views: 12, likes: 3, liked: true, mode: 'cloud' }), {
+    views: 12,
+    likes: 3,
+    liked: true,
+    mode: 'cloud'
+  });
+  assert.deepEqual(normalizeSiteStats({ views: -10, likes: 'unknown', liked: 1, mode: 'cloud' }), {
+    views: null,
+    likes: null,
+    liked: false,
+    mode: 'unavailable'
+  });
 });
 
 test('theme resolution prefers a valid saved choice and otherwise uses the system', () => {
