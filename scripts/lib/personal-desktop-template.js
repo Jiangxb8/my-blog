@@ -214,7 +214,11 @@ function renderHome(model) {
         <div class="scene-backdrop" aria-hidden="true"></div>
         <div class="scene-frame">
           <span class="scene-label" id="today-label">今日一景 · <time class="scene-date">08.12</time></span>
-          <img class="scene-image" src="${escapeHtml(safeUrl(scene.src))}" alt="${escapeHtml(scene.alt)}" width="800" height="470">
+          <img class="scene-image" data-scene-image src="${escapeHtml(safeUrl(scene.src))}" alt="${escapeHtml(scene.alt)}" width="800" height="470">
+          <a class="scene-detail-link" href="/scene/" aria-label="查看并下载高清图" title="查看并下载高清图">
+            ${icon('download-simple')}
+            <span>高清查看</span>
+          </a>
         </div>
       </section>
 

@@ -19,6 +19,54 @@
     return scenes[seed % scenes.length];
   }
 
+  function formatDateKey(date, timeZone) {
+    const parts = new Intl.DateTimeFormat('en-CA', {
+      timeZone: timeZone || 'Asia/Shanghai',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit'
+    }).formatToParts(date);
+    const get = type => parts.find(part => part.type === type)?.value || '';
+    return `${get('year')}-${get('month')}-${get('day')}`;
+  }
+
+  function isValidDateKey(value) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(value || ''))) return false;
+    const [year, month, day] = value.split('-').map(Number);
+    const date = new Date(Date.UTC(year, month - 1, day));
+    return date.getUTCFullYear() === year
+      && date.getUTCMonth() === month - 1
+      && date.getUTCDate() === day;
+  }
+
+  function isSafeSceneUrl(value) {
+    const url = String(value || '').trim();
+    if (url.startsWith('/img/') && !url.startsWith('//')) return true;
+    return isHttpsUrl(url);
+  }
+
+  function normalizeDailyScenePayload(payload) {
+    const title = String(payload?.title || '').trim();
+    const previewUrl = String(payload?.previewUrl || '').trim();
+    const originalUrl = String(payload?.originalUrl || '').trim();
+    if (!isValidDateKey(payload?.date) || !title
+      || !isSafeSceneUrl(previewUrl) || !isSafeSceneUrl(originalUrl)) return null;
+    return {
+      date: payload.date,
+      title,
+      description: String(payload.description || '').trim(),
+      artist: String(payload.artist || '').trim(),
+      licenseName: String(payload.licenseName || '').trim(),
+      licenseUrl: String(payload.licenseUrl || '').trim(),
+      sourcePage: String(payload.sourcePage || '').trim(),
+      previewUrl,
+      originalUrl,
+      width: Number.isFinite(payload.width) ? payload.width : null,
+      height: Number.isFinite(payload.height) ? payload.height : null,
+      isFallback: payload.isFallback === true
+    };
+  }
+
   function chooseRandomPath(paths, randomValue) {
     if (!Array.isArray(paths) || paths.length === 0) return '';
     const value = Number.isFinite(randomValue) ? randomValue : 0;
@@ -124,6 +172,8 @@
   return {
     nextSceneIndex,
     sceneForDate,
+    formatDateKey,
+    normalizeDailyScenePayload,
     chooseRandomPath,
     formatCalendar,
     buildMonthCalendar,

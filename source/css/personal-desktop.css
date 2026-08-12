@@ -452,6 +452,52 @@ button.stat-item {
   object-position: center 46%;
 }
 
+.scene-detail-link {
+  position: absolute;
+  right: 18px;
+  bottom: 18px;
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--pd-line);
+  border-radius: 50%;
+  background: var(--pd-surface-soft);
+  color: var(--pd-sage);
+  box-shadow: var(--pd-shadow-low);
+  opacity: 0;
+  backdrop-filter: blur(10px);
+  transform: translateY(6px) scale(.96);
+  transition: opacity .22s ease, transform .22s var(--pd-ease), background .22s ease;
+}
+
+.scene-detail-link span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.today-scene:hover .scene-detail-link,
+.today-scene:focus-within .scene-detail-link,
+.scene-detail-link:focus-visible {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.scene-detail-link:hover {
+  background: var(--pd-surface-solid);
+}
+
+@media (hover: none) {
+  .scene-detail-link {
+    opacity: .76;
+    transform: translateY(0) scale(1);
+  }
+}
+
 .scene-label,
 .eyebrow,
 .article-category,
@@ -1391,6 +1437,11 @@ html[data-personal-desktop][data-theme='dark'] .wander-button img {
   .projects-card { order: 6; }
   .calendar-card { order: 7; }
   .moments-object { order: 8; }
+
+  .scene-detail-link {
+    opacity: .76;
+    transform: translateY(0) scale(1);
+  }
 
   .identity-object {
     min-height: 238px;

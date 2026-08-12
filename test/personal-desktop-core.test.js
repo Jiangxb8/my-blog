@@ -14,7 +14,9 @@ const {
   normalizePlaylistPayload,
   normalizeSiteStats,
   resolveTheme,
-  filterSearchEntries
+  filterSearchEntries,
+  formatDateKey,
+  normalizeDailyScenePayload
 } = require('../source/js/personal-desktop-core');
 
 test('scene shuffle wraps without repeating the current scene', () => {
@@ -119,4 +121,13 @@ test('search filters title and plain-text content case-insensitively', () => {
     ['Research Notes']
   );
   assert.deepEqual(filterSearchEntries(entries, '   '), []);
+});
+
+test('formats a stable Beijing date key across UTC day boundaries', () => {
+  assert.equal(formatDateKey(new Date('2026-08-11T16:30:00Z'), 'Asia/Shanghai'), '2026-08-12');
+});
+
+test('accepts only complete daily scene payloads', () => {
+  assert.equal(normalizeDailyScenePayload({ date: '2026-08-12', title: 'Lake', previewUrl: 'https://upload.wikimedia.org/lake.jpg', originalUrl: 'https://upload.wikimedia.org/lake.jpg' }).title, 'Lake');
+  assert.equal(normalizeDailyScenePayload({ date: 'bad', previewUrl: 'javascript:alert(1)' }), null);
 });

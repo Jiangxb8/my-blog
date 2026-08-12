@@ -51,15 +51,39 @@
     });
   }
 
-  function initScenes(scenes) {
-    const image = document.querySelector('.scene-image');
+  async function initScenes(scenes) {
+    const image = document.querySelector('[data-scene-image]');
+    const detailLink = document.querySelector('.scene-detail-link');
     if (!image || !scenes.length) return;
-    const now = new Date();
-    const dateKey = [now.getFullYear(), now.getMonth() + 1, now.getDate()].join('-');
-    const scene = core.sceneForDate(scenes, dateKey);
-    if (!scene) return;
-    image.src = scene.src;
-    image.alt = scene.alt || '';
+    const dateKey = core.formatDateKey(new Date(), 'Asia/Shanghai');
+    const localScene = core.sceneForDate(scenes, dateKey);
+    if (!localScene) return;
+    image.src = localScene.src;
+    image.alt = localScene.alt || '';
+    image.removeAttribute('data-scene-source');
+    if (detailLink) detailLink.href = `/scene/?date=${encodeURIComponent(dateKey)}`;
+
+    try {
+      const response = await fetch(`/api/daily-scene?date=${encodeURIComponent(dateKey)}`);
+      if (!response.ok) return;
+      const scene = core.normalizeDailyScenePayload(await response.json());
+      if (!scene) return;
+      const nextImage = new Image();
+      nextImage.src = scene.previewUrl;
+      if (typeof nextImage.decode === 'function') {
+        await nextImage.decode();
+      } else if (!nextImage.complete) {
+        await new Promise((resolve, reject) => {
+          nextImage.addEventListener('load', resolve, { once: true });
+          nextImage.addEventListener('error', reject, { once: true });
+        });
+      }
+      image.src = scene.previewUrl;
+      image.alt = scene.title;
+      image.dataset.sceneSource = scene.sourcePage;
+    } catch (_error) {
+      // The generated local scene remains visible when remote loading fails.
+    }
   }
 
   function initCalendarCard() {

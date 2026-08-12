@@ -168,3 +168,10 @@ test('uses the supplied Uriosh portrait for every homepage identity avatar', () 
   assert.equal(matches.length, 3);
   assert.doesNotMatch(html, /avatar-mountain\.webp/);
 });
+
+test('renders a keyboard-accessible scene detail affordance', () => {
+  const html = renderHome(model);
+  assert.match(html, /class="scene-detail-link"[^>]+href="\/scene\/"[^>]+aria-label="查看并下载高清图"/);
+  assert.match(html, /class="scene-detail-link"[\s\S]*ph-download-simple/);
+  assert.match(html, /class="scene-image"[^>]+data-scene-image/);
+});
