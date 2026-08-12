@@ -1,0 +1,50 @@
+identity:
+  name: Uriosh
+  status: 持续记录中
+  heading: 你好，我是 Uriosh。
+  summary: 记录研究、构建与生活。
+  location: 北京
+
+routes:
+  writing: /writing/
+  projects: /projects/
+  moments: /moments/
+  recommendations: /recommendations/
+  links: /links/
+  about: /about/
+
+social:
+  - label: GitHub
+    url: https://github.com/Jiangxb8
+    icon: github-logo
+  - label: 邮箱
+    url: mailto:jiangxb0504@gmail.com
+    icon: envelope-simple
+  - label: 稀土掘金
+    url: ''
+    icon: stack
+  - label: ResearchGate
+    url: ''
+    icon: graduation-cap
+
+music:
+  src: ''
+  cover: ''
+
+scenes:
+  - src: /img/personal-desktop/today-scene.webp
+    alt: 雾色山湖与松林
+
+projects:
+  - name: 研究札记
+    href: /projects/#research-notes
+    image: /img/personal-desktop/project-botanical.webp
+  - name: 数据实验
+    href: /projects/#data-experiments
+    image: /img/personal-desktop/project-layers.webp
+
+moments:
+  - src: /img/personal-desktop/moment-botanical.webp
+    alt: 柔光中的枝叶
+  - src: /img/personal-desktop/moment-lake.webp
+    alt: 湖边的安静片刻
