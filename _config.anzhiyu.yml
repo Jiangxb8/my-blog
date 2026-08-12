@@ -1221,7 +1221,6 @@ inject:
     - <link rel="stylesheet" href="/css/anzhiyu-custom.css">
 
   bottom:
-    - <script src="/js/nav-darkmode.js"></script>
 
 # CDN
 # Don't modify the following settings unless you know how they work
