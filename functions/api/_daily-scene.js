@@ -60,8 +60,13 @@ function apiUrl(params) {
   return url;
 }
 
+function normalizedDateKey(dateKey) {
+  return isValidDateKey(dateKey) ? dateKey : beijingDateKey();
+}
+
 export function fallbackScene(dateKey) {
-  const [year, month, day] = String(dateKey).split('-').map(Number);
+  dateKey = normalizedDateKey(dateKey);
+  const [year, month, day] = dateKey.split('-').map(Number);
   const index = Math.floor(Date.UTC(year, month - 1, day) / DAY) % FALLBACKS.length;
   const [url, title] = FALLBACKS[(index + FALLBACKS.length) % FALLBACKS.length];
   return {

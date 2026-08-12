@@ -51,7 +51,7 @@ test('resolves a Wikimedia POTD into a plain safe scene contract', async () => {
 });
 
 test('rejects unsupported or unsafe remote media with a dated local fallback', async () => {
-  const { resolveDailyScene, fallbackScene } = await resolver;
+  const { beijingDateKey, fallbackScene, isValidDateKey, resolveDailyScene } = await resolver;
   const svgFetcher = async () => Response.json({
     query: { pages: [{ images: [{ title: 'File:Poster.svg' }] }] }
   });
@@ -59,6 +59,27 @@ test('rejects unsupported or unsafe remote media with a dated local fallback', a
 
   const failingFetcher = async () => { throw new Error('offline'); };
   assert.deepEqual(await resolveDailyScene('2026-08-13', failingFetcher), fallbackScene('2026-08-13'));
+
+  let invalidFetches = 0;
+  const invalidScene = await resolveDailyScene('javascript:alert(1)', async () => { invalidFetches += 1; });
+  assert.equal(isValidDateKey(invalidScene.date), true);
+  assert.equal(invalidScene.isFallback, true);
+  assert.equal(invalidScene.date, beijingDateKey());
+  assert.equal(invalidFetches, 0);
+
+  let calls = 0;
+  const unsafeUrlFetcher = async () => {
+    calls += 1;
+    if (calls === 1) return Response.json({ query: { pages: [{ images: [{ title: 'File:Lake.jpg' }] }] } });
+    return Response.json({ query: { pages: [{ imageinfo: [{
+      thumburl: 'https://upload.wikimedia.org/thumb/lake.jpg',
+      url: 'http://upload.wikimedia.org/lake.jpg',
+      descriptionurl: 'https://commons.wikimedia.org/wiki/File:Lake.jpg',
+      extmetadata: {}
+    }] }] } });
+  };
+  assert.deepEqual(await resolveDailyScene('2026-08-12', unsafeUrlFetcher), fallbackScene('2026-08-12'));
+  assert.equal(calls, 2);
 });
 
 test('creates a safe dated download filename', async () => {
