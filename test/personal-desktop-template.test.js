@@ -49,7 +49,7 @@ test('renders the approved content hierarchy as semantic landmarks', () => {
   const html = renderHome(model);
 
   assert.match(html, /<aside[^>]+class="desktop-sidebar"/);
-  assert.match(html, /<main[^>]+class="desktop-canvas"/);
+  assert.match(html, /<main[^>]+class="desktop-canvas(?:\s[^"]+)?"/);
   assert.match(html, /给互联网留下一点痕迹/);
   assert.match(html, /href="\/writing\/"/);
   assert.match(html, /href="\/projects\/"/);

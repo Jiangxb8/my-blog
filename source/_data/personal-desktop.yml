@@ -34,6 +34,10 @@ music:
 scenes:
   - src: /img/personal-desktop/today-scene.webp
     alt: 雾色山湖与松林
+  - src: /img/personal-desktop/today-scene-forest.webp
+    alt: 薄雾中的松林溪流
+  - src: /img/personal-desktop/today-scene-valley.webp
+    alt: 通往山谷的安静小路
 
 projects:
   - name: 研究札记

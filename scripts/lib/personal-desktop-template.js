@@ -164,7 +164,7 @@ function renderHome(model) {
       </div>
     </aside>
 
-    <main class="desktop-canvas">
+    <main class="desktop-canvas${model.music ? ' has-music' : ' without-music'}">
       <div class="utility-controls">
         <button class="icon-control search-open" type="button" aria-label="搜索文章" aria-haspopup="dialog" aria-controls="home-search">${icon('magnifying-glass')}</button>
         <button class="icon-control theme-toggle" type="button" aria-label="切换深色模式">${icon('sun')}</button>
