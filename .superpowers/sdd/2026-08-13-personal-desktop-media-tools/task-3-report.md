@@ -108,5 +108,5 @@ Result: exit 0; 52 passed, 0 failed, no warnings.
 - `npm test`: 110/110 passed, exit 0.
 - `npm run build`: exit 0; only the pre-existing Hexo `No layout` warnings appeared.
 - `git diff --check`: exit 0.
-- Review fix commit: recorded after this report update.
+- `79519f9 fix: make scene navigation atomic` — review fixes, expanded detail coverage, and homepage client harness.
 - Remaining risk: in-app visual and network journey validation remains assigned to Task 7; the review's behavioral contracts are now executable in Node tests.
