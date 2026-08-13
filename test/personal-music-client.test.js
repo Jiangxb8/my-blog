@@ -450,3 +450,17 @@ test('delegates mode mute minimize close and restore actions to the shared dock'
   assert.equal(harness.dock.classList.contains('is-minimized'), false);
   assert.equal(harness.dock.classList.contains('is-closed'), false);
 });
+
+test('direct minimize then restore expands the shared dock', async () => {
+  const harness = musicHarness();
+  const controller = client.createMusicController(harness.window, { storage: harness.storage });
+  await controller.init();
+  const action = name => harness.actionButtons.find(button => button.dataset.musicAction === name);
+
+  harness.window.document.dispatch('click', { target: action('minimize') });
+  assert.equal(harness.dock.classList.contains('is-minimized'), true);
+
+  harness.window.document.dispatch('click', { target: action('restore') });
+  assert.equal(harness.dock.classList.contains('is-minimized'), false);
+  assert.equal(harness.dock.classList.contains('is-closed'), false);
+});

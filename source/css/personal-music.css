@@ -106,6 +106,42 @@ html.music-dock-closed body { padding-bottom: calc(72px + env(safe-area-inset-bo
 
 @keyframes music-record-spin { to { transform: rotate(1turn); } }
 
+@media (min-width: 1280px) {
+  .music-dock {
+    left: max(20px, env(safe-area-inset-left));
+    right: max(20px, env(safe-area-inset-right));
+    grid-template-columns: auto minmax(220px, 1fr) auto auto minmax(260px, 340px);
+    align-items: center;
+    width: auto;
+    max-width: none;
+    padding: 14px 18px;
+  }
+
+  .music-dock header,
+  .music-source-tabs,
+  .music-queue,
+  .music-dock-settings { grid-column: auto; }
+  .music-dock header { gap: 8px; }
+  .music-source-tabs { flex-wrap: wrap; }
+  .music-now-playing { grid-template-columns: 58px minmax(0, 1fr); }
+  .music-cover,
+  .music-now-playing img { width: 58px; height: 58px; }
+  .music-dock-settings { justify-content: center; }
+  .music-queue {
+    width: auto;
+    max-height: 86px;
+    padding-left: 16px;
+    border-top: 0;
+    border-left: 1px solid var(--music-line);
+  }
+  .music-queue > p { margin-top: 0; }
+
+  .music-dock.is-minimized,
+  .music-dock.is-closed {
+    left: auto;
+  }
+}
+
 @media (max-width: 600px) {
   html[data-personal-desktop] body,
   html[data-personal-inner] body { padding-bottom: calc(116px + env(safe-area-inset-bottom)); }

@@ -252,6 +252,14 @@ test('persistent utility and calendar controls keep 44px hit areas at responsive
   assert.match(declarationsFor(desktopCss, '.calendar-control,\n.calendar-today'), /min-width:\s*44px;[\s\S]*min-height:\s*44px;/);
 });
 
+test('desktop and mobile pages reserve the expanded dock height below content', () => {
+  const desktopDock = declarationsFor(musicCss, '.music-dock');
+  assert.match(declarationsFor(musicCss, 'html[data-personal-desktop] body,\nhtml[data-personal-inner] body'), /padding-bottom:\s*calc\(156px \+ env\(safe-area-inset-bottom\)\);/);
+  assert.match(desktopDock, /bottom:\s*max\(18px, env\(safe-area-inset-bottom\)\);/);
+  assert.match(musicCss, /@media \(min-width:\s*1280px\)[\s\S]*\.music-dock\s*\{[\s\S]*grid-template-columns:\s*auto minmax\(220px, 1fr\) auto auto minmax\(260px, 340px\);[\s\S]*\.music-queue\s*\{[\s\S]*max-height:\s*86px;/);
+  assert.match(musicCss, /@media \(max-width:\s*600px\)[\s\S]*html\[data-personal-desktop\] body,[\s\S]*padding-bottom:\s*calc\(116px \+ env\(safe-area-inset-bottom\)\);/);
+});
+
 test('reduced motion neutralizes interactive translations without overriding scene centering', () => {
   const desktopFallback = reducedMotionBlock(desktopCss);
   const musicFallback = reducedMotionBlock(musicCss);
