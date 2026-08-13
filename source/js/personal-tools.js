@@ -33,7 +33,17 @@
     const dateButton = document.querySelector('[data-date-submit]');
     const dateResult = document.querySelector('[data-date-result]');
     const dateStatus = document.querySelector('[data-date-status]');
+    const currencyForm = document.querySelector('[data-currency-form]');
+    const currencyAmount = document.querySelector('[data-currency-amount]');
+    const currencyBase = document.querySelector('[data-currency-base]');
+    const currencyQuote = document.querySelector('[data-currency-quote]');
+    const currencySwap = document.querySelector('[data-currency-swap]');
+    const currencySubmit = document.querySelector('[data-currency-submit]');
+    const currencyStatus = document.querySelector('[data-currency-status]');
+    const currencyResult = document.querySelector('[data-currency-result]');
     let outputUrl = '';
+    let currencyTimer;
+    let currencyRequest = 0;
     let initialized = false;
 
     function clearOutput() {
@@ -149,6 +159,80 @@
       }
     }
 
+    function formatCurrencyAmount(value, currency) {
+      return new Intl.NumberFormat('zh-CN', {
+        style: 'currency',
+        currency,
+        maximumFractionDigits: 4
+      }).format(value);
+    }
+
+    function setCurrencyPending(pending) {
+      if (currencySubmit) currencySubmit.disabled = pending;
+      if (currencySwap) currencySwap.disabled = pending;
+    }
+
+    async function convertCurrency() {
+      const requestId = ++currencyRequest;
+      const amount = Number(currencyAmount?.value);
+      const base = currencyBase?.value || '';
+      const quote = currencyQuote?.value || '';
+      currencyResult.textContent = '';
+      if (!Number.isFinite(amount) || amount < 0) {
+        currencyStatus.textContent = '请输入有效的非负金额';
+        return false;
+      }
+
+      setCurrencyPending(true);
+      currencyStatus.textContent = '正在获取参考汇率…';
+      try {
+        let exchange;
+        if (base === quote) {
+          exchange = { date: '', base, quote, rate: 1 };
+        } else {
+          const response = await root.fetch(`/api/exchange-rate?base=${base}&quote=${quote}`, {
+            headers: { accept: 'application/json' }
+          });
+          if (!response.ok) throw new Error('exchange_unavailable');
+          exchange = core.normalizeExchangePayload(await response.json(), base, quote);
+          if (!exchange) throw new Error('invalid_exchange_payload');
+        }
+        if (requestId !== currencyRequest) return false;
+        currencyResult.textContent = `${formatCurrencyAmount(amount, base)} ≈ ${formatCurrencyAmount(amount * exchange.rate, quote)}`;
+        currencyStatus.textContent = exchange.date
+          ? `数据日期 ${exchange.date} · 仅供参考`
+          : '同币种按 1:1 换算 · 仅供参考';
+        return true;
+      } catch (_error) {
+        if (requestId === currencyRequest) {
+          currencyResult.textContent = '';
+          currencyStatus.textContent = '汇率服务暂时不可用，请稍后再试';
+        }
+        return false;
+      } finally {
+        if (requestId === currencyRequest) setCurrencyPending(false);
+      }
+    }
+
+    function submitCurrency(event) {
+      event?.preventDefault?.();
+      root.clearTimeout(currencyTimer);
+      currencyTimer = undefined;
+      return convertCurrency();
+    }
+
+    function debounceCurrency() {
+      root.clearTimeout(currencyTimer);
+      currencyTimer = root.setTimeout(convertCurrency, 350);
+    }
+
+    function swapCurrencies() {
+      const base = currencyBase.value;
+      currencyBase.value = currencyQuote.value;
+      currencyQuote.value = base;
+      return convertCurrency();
+    }
+
     function init() {
       if (initialized) return;
       initialized = true;
@@ -163,6 +247,11 @@
       download?.addEventListener('click', () => root.setTimeout(clearOutput, 0));
       dateMode?.addEventListener('change', updateDateMode);
       dateButton?.addEventListener('click', calculateDate);
+      currencyForm?.addEventListener('submit', submitCurrency);
+      currencyAmount?.addEventListener('input', debounceCurrency);
+      currencyBase?.addEventListener('change', convertCurrency);
+      currencyQuote?.addEventListener('change', convertCurrency);
+      currencySwap?.addEventListener('click', swapCurrencies);
       root.addEventListener('pagehide', clearOutput);
       updateQualityVisibility();
       updateDateMode();
@@ -170,10 +259,13 @@
 
     function destroy() {
       clearOutput();
+      root.clearTimeout(currencyTimer);
+      currencyRequest += 1;
+      setCurrencyPending(false);
       initialized = false;
     }
 
-    return { init, destroy, selectTool, convertImage, calculateDate };
+    return { init, destroy, selectTool, convertImage, calculateDate, convertCurrency };
   }
 
   let controller;

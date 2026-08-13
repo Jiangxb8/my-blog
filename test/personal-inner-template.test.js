@@ -173,6 +173,8 @@ test('renders one active tools workspace with local conversion, date modes, and 
   assert.match(html, /accept="image\/png,image\/jpeg,image\/webp"/);
   assert.match(html, /data-date-mode[\s\S]*difference[\s\S]*shift/);
   assert.match(html, /data-currency-form/);
+  assert.match(html, /data-currency-swap/);
+  assert.match(html, /data-currency-submit/);
   assert.match(html, /href="\/css\/personal-tools\.css"/);
   assert.match(html, /src="\/js\/personal-tools-core\.js"[\s\S]*src="\/js\/personal-tools\.js"/);
 });

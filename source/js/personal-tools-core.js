@@ -50,5 +50,16 @@
     return new Date(parseIsoDate(dateKey) + (days * 86400000)).toISOString().slice(0, 10);
   }
 
-  return { normalizeToolName, validateImageFile, calendarDayDifference, shiftIsoDate };
+  function normalizeExchangePayload(value, base, quote) {
+    const rate = Number(value?.rate);
+    if (value?.base !== base || value?.quote !== quote || !Number.isFinite(rate) || rate <= 0) return null;
+    try {
+      parseIsoDate(value.date);
+    } catch (_error) {
+      return null;
+    }
+    return { date: value.date, base, quote, rate };
+  }
+
+  return { normalizeToolName, validateImageFile, calendarDayDifference, shiftIsoDate, normalizeExchangePayload };
 }));

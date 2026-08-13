@@ -31,3 +31,26 @@ test('shifts ISO dates across year and leap-day boundaries in UTC', () => {
   assert.equal(core.shiftIsoDate('2024-03-01', -1), '2024-02-29');
   assert.throws(() => core.shiftIsoDate('2026-01-01', 1.5), /invalid_days/);
 });
+
+test('normalizes only a dated positive exchange payload for the requested pair', () => {
+  assert.deepEqual(core.normalizeExchangePayload(
+    { date: '2026-08-13', base: 'CNY', quote: 'USD', rate: 0.1392 },
+    'CNY',
+    'USD'
+  ), { date: '2026-08-13', base: 'CNY', quote: 'USD', rate: 0.1392 });
+  assert.equal(core.normalizeExchangePayload(
+    { date: '2026-08-13', base: 'USD', quote: 'CNY', rate: 7.1 },
+    'CNY',
+    'USD'
+  ), null);
+  assert.equal(core.normalizeExchangePayload(
+    { date: '2026-02-30', base: 'CNY', quote: 'USD', rate: 0.1392 },
+    'CNY',
+    'USD'
+  ), null);
+  assert.equal(core.normalizeExchangePayload(
+    { date: '2026-08-13', base: 'CNY', quote: 'USD', rate: 0 },
+    'CNY',
+    'USD'
+  ), null);
+});

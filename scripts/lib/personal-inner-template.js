@@ -196,9 +196,9 @@ function renderTools() {
         <div class="tool-actions"><button type="button" data-date-submit>计算</button></div><strong class="tool-result" data-date-result aria-live="polite"></strong><p class="tool-status" data-date-status role="status"></p>
       </section>
       <section id="tool-panel-currency" class="tool-panel" role="tabpanel" data-tool-panel="currency" hidden>
-        <header><span class="inner-kicker">REFERENCE RATE</span><h2>汇率换算</h2><p>选择金额与币种；实时数据连接将在下一阶段启用。</p></header>
-        <form class="tool-fields" data-currency-form><label><span>金额</span><input type="number" min="0" step="any" value="100" data-currency-amount></label><label><span>从</span><select data-currency-base>${renderCurrencyOptions('CNY')}</select></label><label><span>换算为</span><select data-currency-quote>${renderCurrencyOptions('USD')}</select></label><button type="submit" disabled>换算</button></form>
-        <p class="tool-status" data-currency-status role="status">汇率服务即将连接</p><strong data-currency-result></strong>
+        <header><span class="inner-kicker">REFERENCE RATE</span><h2>汇率换算</h2><p>选择金额与币种，结果来自 Frankfurter 公共汇率数据。</p></header>
+        <form class="tool-fields" data-currency-form><label><span>金额</span><input type="number" min="0" step="any" value="100" data-currency-amount></label><label><span>从</span><select data-currency-base>${renderCurrencyOptions('CNY')}</select></label><button type="button" data-currency-swap aria-label="交换基础货币与目标货币">交换</button><label><span>换算为</span><select data-currency-quote>${renderCurrencyOptions('USD')}</select></label><button type="submit" data-currency-submit>换算</button></form>
+        <p class="tool-status" data-currency-status role="status">请输入金额并选择币种</p><strong data-currency-result aria-live="polite"></strong>
       </section>
     </div>
   </section>`;
