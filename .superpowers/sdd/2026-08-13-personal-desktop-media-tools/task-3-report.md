@@ -77,3 +77,36 @@ Result: exit 0; 48 passed, 0 failed, no warnings.
 ## Worktree cleanliness
 
 After the production commit, only this required report file remained untracked. After the report-only commit, the worktree was clean.
+
+## Review fix round 1
+
+The Task 3 review identified two behavioral gaps and one coverage gap. All Important and Minor findings were addressed:
+
+- Replaced the homepage lower-right detail affordance with a real 44 px `data-scene-download` link using `/api/daily-scene/download?date=YYYY-MM-DD`; retained the scene image as the separate dated detail link.
+- Deferred navigator mutation on both home and detail until the target scene has fetched and decoded successfully. While pending, the displayed scene, `N / 5`, dated links, and endpoint state remain committed to the current scene; failure requires no rollback because no visible/navigation commit occurred.
+- Added `test/personal-desktop-scene-client.test.js`, a real VM/DOM controller harness covering success-after-decode, complete preservation on fetch and decode failures, loading-disabled controls, both bounded endpoints, all five dates, dated detail/download/source consistency, and revisit cache reuse.
+- Extended detail failure coverage to assert image, title, description, author, license text/link, dimensions, date, download, source, position, and history; added a held/rejected decode case that verifies pending atomicity and unchanged history.
+
+### Review RED evidence
+
+Command:
+
+`node --test test/personal-desktop-template.test.js test/personal-desktop-scene-client.test.js test/personal-scene-client.test.js`
+
+Result: exit 1; 24 passed, 3 failed. The failures proved the three review defects: homepage `2 / 5` appeared before target decode, detail `3 / 5` appeared before target decode, and the template lacked `data-scene-download` with `/api/daily-scene/download`.
+
+### Review GREEN evidence
+
+Command:
+
+`node --test test/personal-desktop-core.test.js test/personal-desktop-template.test.js test/personal-desktop-scene-client.test.js test/personal-scene-client.test.js test/personal-inner-template.test.js`
+
+Result: exit 0; 52 passed, 0 failed, no warnings.
+
+### Review final verification
+
+- `npm test`: 110/110 passed, exit 0.
+- `npm run build`: exit 0; only the pre-existing Hexo `No layout` warnings appeared.
+- `git diff --check`: exit 0.
+- Review fix commit: recorded after this report update.
+- Remaining risk: in-app visual and network journey validation remains assigned to Task 7; the review's behavioral contracts are now executable in Node tests.

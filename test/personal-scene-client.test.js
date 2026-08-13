@@ -84,7 +84,10 @@ function clientRoot(fetcher, options = {}) {
       fetch: fetcher,
       Image: class {
         set src(value) { this.currentSrc = value; }
-        decode() { return Promise.resolve(); }
+        decode() {
+          if (options.decodeRejects?.includes(this.currentSrc)) return Promise.reject(new Error('decode failed'));
+          return options.decodeDeferred?.get(this.currentSrc)?.promise || Promise.resolve();
+        }
       },
       PersonalDesktopCore: {
         ...require('../source/js/personal-desktop-core'),
@@ -200,7 +203,7 @@ test('detail navigation swaps all dated fields after decode and updates the URL'
 });
 
 test('detail navigation preserves the complete current scene when the next fetch fails', async () => {
-  const { root, elements } = clientRoot(async url => {
+  const { root, elements, historyCalls } = clientRoot(async url => {
     const date = new URL(url, 'https://uriosh.com').searchParams.get('date');
     if (date === '2026-08-11') throw new Error('offline');
     return Response.json(scenePayload(date));
@@ -209,14 +212,79 @@ test('detail navigation preserves the complete current scene when the next fetch
   await init(root);
   const initialSrc = elements['[data-scene-full]'].src;
   const initialTitle = elements['[data-scene-title]'].textContent;
+  const initialDescription = elements['[data-scene-description]'].textContent;
+  const initialArtist = elements['[data-scene-artist]'].textContent;
+  const initialLicense = elements['[data-scene-license]'].textContent;
+  const initialLicenseHref = elements['[data-scene-license]'].href;
+  const initialDimensions = elements['[data-scene-dimensions]'].textContent;
+  const initialDate = elements['[data-scene-date]'].textContent;
   const initialDownload = elements['[data-scene-download]'].href;
+  const initialSource = elements['[data-scene-source]'].href;
   await elements['[data-scene-action="previous"]'].click();
 
   assert.equal(elements['[data-scene-full]'].src, initialSrc);
   assert.equal(elements['[data-scene-title]'].textContent, initialTitle);
+  assert.equal(elements['[data-scene-description]'].textContent, initialDescription);
+  assert.equal(elements['[data-scene-artist]'].textContent, initialArtist);
+  assert.equal(elements['[data-scene-license]'].textContent, initialLicense);
+  assert.equal(elements['[data-scene-license]'].href, initialLicenseHref);
+  assert.equal(elements['[data-scene-dimensions]'].textContent, initialDimensions);
+  assert.equal(elements['[data-scene-date]'].textContent, initialDate);
   assert.equal(elements['[data-scene-download]'].href, initialDownload);
+  assert.equal(elements['[data-scene-source]'].href, initialSource);
   assert.equal(elements['[data-scene-position]'].textContent, '2 / 5');
   assert.match(elements['.scene-gallery-status'].textContent, /未能载入/);
+  assert.deepEqual(historyCalls, ['/scene/?date=2026-08-12']);
+});
+
+test('detail keeps its committed position and fields while decode is pending, then preserves them if decode fails', async () => {
+  let rejectDecode;
+  const targetUrl = 'https://upload.wikimedia.org/2026-08-11.jpg';
+  const decodeDeferred = new Map([[targetUrl, {
+    promise: new Promise((_resolve, reject) => { rejectDecode = reject; })
+  }]]);
+  const { root, elements, historyCalls } = clientRoot(async url => {
+    const date = new URL(url, 'https://uriosh.com').searchParams.get('date');
+    return Response.json(scenePayload(date));
+  }, { decodeDeferred });
+
+  await init(root);
+  const before = {
+    image: elements['[data-scene-full]'].src,
+    title: elements['[data-scene-title]'].textContent,
+    description: elements['[data-scene-description]'].textContent,
+    artist: elements['[data-scene-artist]'].textContent,
+    license: elements['[data-scene-license]'].textContent,
+    licenseHref: elements['[data-scene-license]'].href,
+    dimensions: elements['[data-scene-dimensions]'].textContent,
+    date: elements['[data-scene-date]'].textContent,
+    download: elements['[data-scene-download]'].href,
+    source: elements['[data-scene-source]'].href,
+    position: elements['[data-scene-position]'].textContent
+  };
+  const pending = elements['[data-scene-action="previous"]'].click();
+
+  assert.equal(elements['[data-scene-position]'].textContent, before.position);
+  assert.equal(elements['[data-scene-full]'].src, before.image);
+  assert.equal(elements['[data-scene-action="previous"]'].disabled, true);
+  assert.equal(elements['[data-scene-action="next"]'].disabled, true);
+  rejectDecode(new Error('decode failed'));
+  await pending;
+
+  assert.deepEqual({
+    image: elements['[data-scene-full]'].src,
+    title: elements['[data-scene-title]'].textContent,
+    description: elements['[data-scene-description]'].textContent,
+    artist: elements['[data-scene-artist]'].textContent,
+    license: elements['[data-scene-license]'].textContent,
+    licenseHref: elements['[data-scene-license]'].href,
+    dimensions: elements['[data-scene-dimensions]'].textContent,
+    date: elements['[data-scene-date]'].textContent,
+    download: elements['[data-scene-download]'].href,
+    source: elements['[data-scene-source]'].href,
+    position: elements['[data-scene-position]'].textContent
+  }, before);
+  assert.deepEqual(historyCalls, ['/scene/?date=2026-08-12']);
 });
 
 test('detail navigation reuses a successfully decoded scene from its date cache', async () => {

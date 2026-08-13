@@ -504,7 +504,7 @@ button.stat-item {
 
 .scene-status[hidden] { display: none; }
 
-.scene-detail-link {
+.scene-download-link {
   position: absolute;
   right: 18px;
   bottom: 18px;
@@ -523,7 +523,7 @@ button.stat-item {
   transition: opacity .22s ease, transform .22s var(--pd-ease), background .22s ease;
 }
 
-.scene-detail-link span {
+.scene-download-link span {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -532,19 +532,19 @@ button.stat-item {
   white-space: nowrap;
 }
 
-.today-scene:hover .scene-detail-link,
-.today-scene:focus-within .scene-detail-link,
-.scene-detail-link:focus-visible {
+.today-scene:hover .scene-download-link,
+.today-scene:focus-within .scene-download-link,
+.scene-download-link:focus-visible {
   opacity: 1;
   transform: translateY(0) scale(1);
 }
 
-.scene-detail-link:hover {
+.scene-download-link:hover {
   background: var(--pd-surface-solid);
 }
 
 @media (hover: none) {
-  .scene-detail-link {
+  .scene-download-link {
     opacity: .76;
     transform: translateY(0) scale(1);
   }
@@ -1366,7 +1366,7 @@ html[data-personal-desktop][data-theme='dark'] .wander-button img {
   .calendar-card { order: 7; }
   .moments-object { order: 8; }
 
-  .scene-detail-link {
+  .scene-download-link {
     opacity: .76;
     transform: translateY(0) scale(1);
   }

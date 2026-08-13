@@ -173,10 +173,10 @@ test('uses the supplied Uriosh portrait for every homepage identity avatar', () 
   assert.doesNotMatch(html, /avatar-mountain\.webp/);
 });
 
-test('renders a keyboard-accessible scene detail affordance', () => {
+test('renders keyboard-accessible scene detail and download affordances', () => {
   const html = renderHome(model);
-  assert.match(html, /class="scene-detail-link"[^>]+href="\/scene\/"[^>]+aria-label="查看并下载高清图"/);
-  assert.match(html, /class="scene-detail-link"[\s\S]*ph-download-simple/);
+  assert.match(html, /data-scene-image-link[^>]+href="\/scene\/"[^>]+aria-label="查看今日一景详情"/);
+  assert.match(html, /class="scene-download-link"[\s\S]*ph-download-simple/);
   assert.match(html, /class="scene-image"[^>]+data-scene-image/);
 });
 
@@ -188,6 +188,6 @@ test('renders bounded five-day scene navigation and atomic scene fields', () => 
   assert.match(html, /data-scene-position[^>]*>1 \/ 5</);
   assert.match(html, /data-scene-date/);
   assert.match(html, /data-scene-status[^>]+aria-live="polite"/);
-  assert.match(html, /class="scene-detail-link"[^>]+data-scene-detail/);
   assert.match(html, /data-scene-image-link[^>]+aria-label="查看今日一景详情"[\s\S]*data-scene-image/);
+  assert.match(html, /class="scene-download-link"[^>]+data-scene-download[^>]+href="\/api\/daily-scene\/download"/);
 });

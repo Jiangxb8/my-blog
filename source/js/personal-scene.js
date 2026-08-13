@@ -165,15 +165,21 @@
       ? requestedDate
       : today;
     const navigator = core.createSceneNavigator(dateKeys, initialDate);
+    function moveNavigatorTo(dateKey) {
+      while (navigator.current() !== dateKey) {
+        if (dateKeys.indexOf(dateKey) > dateKeys.indexOf(navigator.current())) navigator.previous();
+        else navigator.next();
+      }
+    }
 
-    async function loadCurrent(options = {}) {
-      const dateKey = navigator.current();
+    async function loadDate(dateKey, options = {}) {
       loading = true;
       gallery.setAttribute('aria-busy', 'true');
       status.textContent = '正在获取今日图片';
       renderNavigation(navigator, dateKeys);
       try {
         const loaded = await loadAndDecode(dateKey);
+        moveNavigatorTo(dateKey);
         renderScene(loaded.scene, loaded.state);
         root.history?.replaceState?.(null, '', `/scene/?date=${encodeURIComponent(dateKey)}`);
         return true;
@@ -189,22 +195,16 @@
 
     async function move(direction) {
       if (loading) return false;
-      if (direction < 0) navigator.previous();
-      else navigator.next();
-      const loaded = await loadCurrent();
-      if (!loaded) {
-        if (direction < 0) navigator.next();
-        else navigator.previous();
-        renderNavigation(navigator, dateKeys);
-      }
-      return loaded;
+      const currentIndex = dateKeys.indexOf(navigator.current());
+      const targetIndex = Math.min(Math.max(currentIndex + (direction < 0 ? 1 : -1), 0), dateKeys.length - 1);
+      return loadDate(dateKeys[targetIndex]);
     }
 
     date.textContent = navigator.current();
     renderNavigation(navigator, dateKeys);
     previous?.addEventListener('click', () => move(-1));
     next?.addEventListener('click', () => move(1));
-    return loadCurrent({ initial: true });
+    return loadDate(navigator.current(), { initial: true });
   }
 
   return { buildSceneUrls, fallbackAssetState, sceneAssetState, init };

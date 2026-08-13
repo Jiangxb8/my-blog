@@ -54,8 +54,8 @@
   async function initScenes(scenes) {
     const image = document.querySelector('[data-scene-image]');
     const frame = document.querySelector('.scene-frame');
-    const detailLink = document.querySelector('[data-scene-detail]');
     const imageLink = document.querySelector('[data-scene-image-link]');
+    const downloadLink = document.querySelector('[data-scene-download]');
     const date = document.querySelector('[data-scene-date]');
     const position = document.querySelector('[data-scene-position]');
     const status = document.querySelector('[data-scene-status]');
@@ -71,6 +71,12 @@
     image.src = localScene.src;
     image.alt = localScene.alt || '';
     image.removeAttribute('data-scene-source');
+    const moveNavigatorTo = dateKey => {
+      while (navigator.current() !== dateKey) {
+        if (dateKeys.indexOf(dateKey) > dateKeys.indexOf(navigator.current())) navigator.previous();
+        else navigator.next();
+      }
+    };
     const renderNavigation = () => {
       if (position) position.textContent = `${navigator.position()} / ${dateKeys.length}`;
       if (previous) previous.disabled = loading || !navigator.hasPrevious();
@@ -81,8 +87,8 @@
       image.alt = scene.title;
       image.dataset.sceneSource = scene.sourcePage;
       if (date) date.textContent = scene.date.slice(5).replace('-', '.');
-      if (detailLink) detailLink.href = `/scene/?date=${encodeURIComponent(scene.date)}`;
       if (imageLink) imageLink.href = `/scene/?date=${encodeURIComponent(scene.date)}`;
+      if (downloadLink) downloadLink.href = `/api/daily-scene/download?date=${encodeURIComponent(scene.date)}`;
       if (status) {
         status.textContent = '';
         status.hidden = true;
@@ -97,13 +103,15 @@
       cache.set(dateKey, scene);
       return scene;
     };
-    const loadCurrent = async () => {
+    const loadDate = async dateKey => {
       loading = true;
       frame?.setAttribute('aria-busy', 'true');
       if (status) status.hidden = true;
       renderNavigation();
       try {
-        renderScene(await loadAndDecode(navigator.current()));
+        const scene = await loadAndDecode(dateKey);
+        moveNavigatorTo(dateKey);
+        renderScene(scene);
         return true;
       } catch (_error) {
         if (status) {
@@ -119,24 +127,18 @@
     };
     const move = async direction => {
       if (loading) return;
-      if (direction < 0) navigator.previous();
-      else navigator.next();
-      const loaded = await loadCurrent();
-      if (!loaded) {
-        if (direction < 0) navigator.next();
-        else navigator.previous();
-        renderNavigation();
-      }
-      return loaded;
+      const currentIndex = dateKeys.indexOf(navigator.current());
+      const targetIndex = Math.min(Math.max(currentIndex + (direction < 0 ? 1 : -1), 0), dateKeys.length - 1);
+      return loadDate(dateKeys[targetIndex]);
     };
 
-    if (detailLink) detailLink.href = `/scene/?date=${encodeURIComponent(navigator.current())}`;
     if (imageLink) imageLink.href = `/scene/?date=${encodeURIComponent(navigator.current())}`;
+    if (downloadLink) downloadLink.href = `/api/daily-scene/download?date=${encodeURIComponent(navigator.current())}`;
     if (date) date.textContent = navigator.current().slice(5).replace('-', '.');
     renderNavigation();
     previous?.addEventListener('click', () => move(-1));
     next?.addEventListener('click', () => move(1));
-    await loadCurrent();
+    await loadDate(navigator.current());
   }
 
   function initCalendarCard() {

@@ -202,9 +202,9 @@ function renderHome(model) {
           <button class="scene-nav-button scene-nav-next" type="button" data-scene-action="next" aria-label="下一张图片" disabled>${icon('caret-right')}</button>
           <span class="scene-position" data-scene-position>1 / 5</span>
           <span class="scene-status" data-scene-status role="status" aria-live="polite" hidden></span>
-          <a class="scene-detail-link" href="/scene/" data-scene-detail aria-label="查看并下载高清图" title="查看并下载高清图">
+          <a class="scene-download-link" data-scene-download href="/api/daily-scene/download" aria-label="查看并下载高清图" title="查看并下载高清图">
             ${icon('download-simple')}
-            <span>高清查看</span>
+            <span>下载高清图</span>
           </a>
         </div>
       </section>
