@@ -1,0 +1,356 @@
+(function personalMusicFactory(root, factory) {
+  const client = factory();
+  if (typeof module === 'object' && module.exports) module.exports = client;
+  if (root) root.PersonalMusic = client;
+}(typeof window !== 'undefined' ? window : globalThis, function createMusicClient() {
+  'use strict';
+
+  const STATE_KEY = 'uriosh-music-state-v1';
+  const HISTORY_KEY = 'uriosh-playable-track-ids-v1';
+
+  function parseJson(value, fallback) {
+    try { return JSON.parse(value); } catch (_error) { return fallback; }
+  }
+
+  function createMusicController(root, options = {}) {
+    const document = root?.document;
+    const core = root?.PersonalMusicCore;
+    const storage = options.storage || root?.localStorage;
+    const dock = document?.querySelector('[data-music-dock]');
+    const audio = dock?.querySelector('[data-music-audio]');
+    const sources = parseJson(dock?.dataset?.musicSources || '[]', []);
+    const sourceById = new Map(sources.map(source => [source.id, { ...source, tracks: [...(source.tracks || [])] }]));
+    const unavailableBySource = new Map(sources.map(source => [source.id, source.id === 'ambient' && options.unavailable instanceof Set ? options.unavailable : new Set()]));
+    const titleNodes = [...(document?.querySelectorAll('[data-music-title]') || [])];
+    const artistNodes = [...(document?.querySelectorAll('[data-music-artist]') || [])];
+    const coverNodes = [...(document?.querySelectorAll('[data-music-cover]') || [])];
+    const sourceButtons = [...(dock?.querySelectorAll('[data-music-source]') || [])];
+    const actionButtons = [...(document?.querySelectorAll('[data-music-action]') || [])];
+    const status = dock?.querySelector('[data-music-status]');
+    const queueStatus = dock?.querySelector('[data-music-queue-status]');
+    const trackRows = [...(dock?.querySelectorAll('[data-music-track-id]') || [])];
+    const fallbackCover = coverNodes[0]?.getAttribute('src') || '/img/personal-desktop/music-live.jpg';
+    const fetcher = options.fetch || root?.fetch?.bind(root);
+    let state = core?.normalizeMusicState({}, sourceLengths()) || {};
+    let pendingSeek = 0;
+    let initialized = false;
+    let destroyed = false;
+    let loadingSource = null;
+    let volumeBeforeMute = 1;
+
+    function sourceLengths() {
+      return Object.fromEntries([...sourceById].map(([id, source]) => [id, source.tracks.length]));
+    }
+
+    function currentSource() { return sourceById.get(state.sourceId); }
+    function currentTracks() { return currentSource()?.tracks || []; }
+    function currentTrack() { return currentTracks()[state.trackIndex] || null; }
+    function currentUnavailable() { return unavailableBySource.get(state.sourceId) || new Set(); }
+
+    function writeStorage(key, value) {
+      try { storage?.setItem(key, JSON.stringify(value)); } catch (_error) { /* Storage can be unavailable. */ }
+    }
+
+    function persist() {
+      state = core.normalizeMusicState(state, sourceLengths());
+      writeStorage(STATE_KEY, state);
+    }
+
+    function setStatus(message) {
+      if (status) status.textContent = message;
+      if (queueStatus) queueStatus.textContent = message;
+    }
+
+    function setPlaying(playing) {
+      dock?.classList.toggle('is-playing', playing);
+      for (const button of actionButtons.filter(node => node.dataset?.musicAction === 'toggle')) {
+        button.setAttribute('aria-label', playing ? '暂停音乐' : '播放音乐');
+        const icon = button.querySelector?.('.ph');
+        if (icon) icon.className = `ph ph-${playing ? 'pause' : 'play'}`;
+      }
+    }
+
+    function renderState() {
+      const track = currentTrack();
+      titleNodes.forEach(node => { node.textContent = track?.title || '等待选择'; });
+      artistNodes.forEach(node => { node.textContent = track?.artist || '—'; });
+      coverNodes.forEach(node => { node.src = track?.cover || fallbackCover; });
+      sourceButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.musicSource === state.sourceId)));
+      dock?.classList.toggle('is-minimized', state.minimized);
+      dock?.classList.toggle('is-closed', state.closed);
+      document?.documentElement?.classList?.toggle('music-dock-closed', state.closed);
+      if (audio) {
+        audio.volume = state.volume;
+        audio.muted = state.volume === 0;
+      }
+    }
+
+    function recordPlayable(track) {
+      if (!track?.id) return;
+      const history = parseJson(storage?.getItem(HISTORY_KEY) || '[]', []);
+      const ids = [track.id, ...history.filter(id => id !== track.id)].slice(0, 50);
+      writeStorage(HISTORY_KEY, ids);
+      rebuildHistory(ids);
+    }
+
+    function rebuildHistory(ids) {
+      const historySource = sourceById.get('playable');
+      if (!historySource) return;
+      const allTracks = [...sourceById.values()].filter(source => source.id !== 'playable').flatMap(source => source.tracks);
+      const byId = new Map(allTracks.map(track => [track.id, track]));
+      historySource.tracks = ids.map(id => byId.get(id)).filter(Boolean);
+    }
+
+    function compatibilityFailure(track) {
+      currentUnavailable().add(state.trackIndex);
+      markUnavailable(track, '浏览器不支持');
+      setStatus(`当前浏览器不支持 ${track.mime}，请切换曲目`);
+      renderState();
+    }
+
+    function markUnavailable(track, reason) {
+      const row = trackRows.find(node => node.dataset?.musicTrackId === track?.id);
+      row?.classList.toggle('is-unavailable', true);
+      row?.setAttribute('aria-label', `${track?.title || '当前曲目'} · ${reason}`);
+    }
+
+    function assignTrack() {
+      const track = currentTrack();
+      if (!audio || !track) {
+        if (audio) audio.removeAttribute('src');
+        renderState();
+        return false;
+      }
+      renderState();
+      if (track.mime && !audio.canPlayType(track.mime)) {
+        audio.removeAttribute('src');
+        audio.src = '';
+        compatibilityFailure(track);
+        const next = core.nextPlaybackIndex(state, currentTracks().length, currentUnavailable(), Math.random());
+        if (next >= 0 && next !== state.trackIndex) {
+          state.trackIndex = next;
+          persist();
+          return assignTrack();
+        }
+        return false;
+      }
+      audio.src = track.url;
+      pendingSeek = state.currentTime;
+      setStatus('点击播放');
+      persist();
+      return true;
+    }
+
+    async function loadQqSource(source) {
+      if (source.tracks.length) return source.tracks;
+      if (!loadingSource) {
+        setStatus('歌单加载中');
+        const endpoint = `/api/music/playlist?source=qq&id=${encodeURIComponent(source.playlistId)}`;
+        loadingSource = fetcher(endpoint, { headers: { accept: 'application/json' } })
+          .then(async response => {
+            if (!response.ok) throw new Error('playlist unavailable');
+            const payload = await response.json();
+            if (payload?.sourceId !== 'qq' || !Array.isArray(payload.tracks) || !payload.tracks.length) throw new Error('playlist unavailable');
+            source.tracks = payload.tracks;
+            rebuildHistory(parseJson(storage?.getItem(HISTORY_KEY) || '[]', []));
+            return source.tracks;
+          })
+          .finally(() => { loadingSource = null; });
+      }
+      return loadingSource;
+    }
+
+    async function ensureSource(source) {
+      if (source?.kind === 'qq') await loadQqSource(source);
+      if (source?.kind === 'history') rebuildHistory(parseJson(storage?.getItem(HISTORY_KEY) || '[]', []));
+      return source?.tracks || [];
+    }
+
+    async function selectSource(id) {
+      const source = sourceById.get(id);
+      if (!source) return false;
+      if (audio && !audio.paused) audio.pause();
+      state.sourceId = id;
+      state.trackIndex = 0;
+      state.currentTime = 0;
+      try {
+        await ensureSource(source);
+      } catch (_error) {
+        setStatus('歌单暂时无法加载，请稍后重试');
+        persist();
+        renderState();
+        return false;
+      }
+      state = core.normalizeMusicState(state, sourceLengths());
+      assignTrack();
+      return true;
+    }
+
+    function selectTrack(index) {
+      const tracks = currentTracks();
+      if (!tracks.length || !Number.isInteger(index)) return false;
+      if (audio && !audio.paused) audio.pause();
+      state.trackIndex = Math.min(Math.max(index, 0), tracks.length - 1);
+      state.currentTime = 0;
+      return assignTrack();
+    }
+
+    async function play() {
+      state.wantsPlayback = true;
+      persist();
+      if (!currentTrack() && !(await selectSource(state.sourceId))) return false;
+      if (!audio?.src && !assignTrack()) return false;
+      setStatus('连接音源中');
+      try {
+        await audio.play();
+        return true;
+      } catch (error) {
+        setPlaying(false);
+        setStatus(error?.name === 'NotAllowedError' ? '点击继续播放' : '播放暂时不可用');
+        return false;
+      }
+    }
+
+    function pause() {
+      state.wantsPlayback = false;
+      audio?.pause();
+      persist();
+    }
+
+    function move(direction) {
+      const next = core.adjacentPlayableIndex(state.trackIndex, currentTracks().length, direction, currentUnavailable());
+      if (next < 0) return false;
+      const resume = state.wantsPlayback;
+      selectTrack(next);
+      if (resume) play();
+      return true;
+    }
+
+    function handleError() {
+      const unavailable = currentUnavailable();
+      markUnavailable(currentTrack(), '音源不可播放');
+      unavailable.add(state.trackIndex);
+      const next = core.nextPlaybackIndex(state, currentTracks().length, unavailable, Math.random());
+      if (next < 0) {
+        state.wantsPlayback = false;
+        setPlaying(false);
+        setStatus('当前歌单没有可播放曲目，请切换歌单');
+        persist();
+        return;
+      }
+      state.trackIndex = next;
+      state.currentTime = 0;
+      assignTrack();
+      if (state.wantsPlayback) play();
+    }
+
+    function handleAction(action) {
+      if (action === 'toggle') return audio?.paused ? play() : pause();
+      if (action === 'previous') return move(-1);
+      if (action === 'next') return move(1);
+      if (action === 'mode') {
+        const modes = ['order', 'shuffle', 'repeat-one'];
+        state.mode = modes[(modes.indexOf(state.mode) + 1) % modes.length];
+        setStatus(state.mode === 'shuffle' ? '随机播放' : state.mode === 'repeat-one' ? '单曲循环' : '顺序播放');
+      }
+      if (action === 'mute') {
+        if (audio.muted || state.volume === 0) {
+          state.volume = volumeBeforeMute;
+          audio.muted = false;
+        } else {
+          volumeBeforeMute = state.volume || audio.volume || 1;
+          state.volume = 0;
+          audio.muted = true;
+        }
+      }
+      if (action === 'minimize') state.minimized = !state.minimized;
+      if (action === 'close') state.closed = true;
+      if (action === 'restore') state.closed = false;
+      persist();
+      renderState();
+      return true;
+    }
+
+    function onClick(event) {
+      const sourceButton = event.target?.closest?.('[data-music-source]');
+      if (sourceButton) { selectSource(sourceButton.dataset.musicSource); return; }
+      const actionButton = event.target?.closest?.('[data-music-action]');
+      if (actionButton) handleAction(actionButton.dataset.musicAction);
+    }
+
+    function onLoadedMetadata() {
+      if (pendingSeek > 0 && Number.isFinite(audio.duration)) audio.currentTime = Math.min(pendingSeek, audio.duration);
+      pendingSeek = 0;
+    }
+
+    function onTimeUpdate() { state.currentTime = audio.currentTime; persist(); }
+    function onVolumeChange() { if (!audio.muted) state.volume = audio.volume; persist(); }
+    function onPlay() { setPlaying(true); setStatus('正在播放'); recordPlayable(currentTrack()); }
+    function onPause() { if (!audio.ended) { setPlaying(false); setStatus('已暂停'); } }
+    function onEnded() {
+      const next = core.nextPlaybackIndex(state, currentTracks().length, currentUnavailable(), Math.random());
+      if (next < 0) return;
+      state.trackIndex = next;
+      state.currentTime = 0;
+      assignTrack();
+      if (state.wantsPlayback) play();
+    }
+
+    async function init() {
+      if (initialized || !dock || !audio || !core) return false;
+      initialized = true;
+      const stored = parseJson(storage?.getItem(STATE_KEY) || '{}', {});
+      rebuildHistory(parseJson(storage?.getItem(HISTORY_KEY) || '[]', []));
+      state = core.normalizeMusicState(stored, sourceLengths());
+      if (state.volume > 0) volumeBeforeMute = state.volume;
+      document.addEventListener('click', onClick);
+      audio.addEventListener('loadedmetadata', onLoadedMetadata);
+      audio.addEventListener('timeupdate', onTimeUpdate);
+      audio.addEventListener('volumechange', onVolumeChange);
+      audio.addEventListener('play', onPlay);
+      audio.addEventListener('pause', onPause);
+      audio.addEventListener('ended', onEnded);
+      audio.addEventListener('error', handleError);
+      renderState();
+      const restored = { ...state };
+      try {
+        await ensureSource(currentSource());
+      } catch (_error) {
+        setStatus('歌单暂时无法加载，请稍后重试');
+      }
+      state = core.normalizeMusicState(restored, sourceLengths());
+      assignTrack();
+      state.wantsPlayback = restored.wantsPlayback;
+      persist();
+      return true;
+    }
+
+    function destroy() {
+      if (!initialized || destroyed) return;
+      destroyed = true;
+      document.removeEventListener('click', onClick);
+      audio.removeEventListener('loadedmetadata', onLoadedMetadata);
+      audio.removeEventListener('timeupdate', onTimeUpdate);
+      audio.removeEventListener('volumechange', onVolumeChange);
+      audio.removeEventListener('play', onPlay);
+      audio.removeEventListener('pause', onPause);
+      audio.removeEventListener('ended', onEnded);
+      audio.removeEventListener('error', handleError);
+    }
+
+    return { init, destroy, snapshot: () => ({ ...state }), selectSource, selectTrack, play, pause };
+  }
+
+  let pageController;
+  function init() {
+    if (!pageController && typeof window !== 'undefined') pageController = createMusicController(window);
+    return pageController?.init();
+  }
+
+  if (typeof window !== 'undefined' && window.document) {
+    if (window.document.readyState === 'loading') window.document.addEventListener('DOMContentLoaded', init, { once: true });
+    else init();
+  }
+
+  return { createMusicController, init };
+}));

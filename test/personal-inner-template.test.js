@@ -97,6 +97,8 @@ test('inner pages include the shared dock and tools navigation', () => {
   assert.match(html, /data-music-dock/);
   assert.match(html, /href="\/tools\/"[^>]*>[^<]*|工具箱/);
   assert.equal((html.match(/<audio/g) || []).length, 1);
+  assert.match(html, /href="\/css\/personal-music\.css"/);
+  assert.match(html, /src="\/js\/personal-music-core\.js"[\s\S]*src="\/js\/personal-music\.js"/);
 });
 
 test('renders writing view tabs and keeps encoded article permalinks', () => {

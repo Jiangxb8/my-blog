@@ -157,8 +157,10 @@ function renderHome(model) {
   <link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/vendor/phosphor/regular/style.css">
   <link rel="stylesheet" href="/css/personal-desktop.css">
+  <link rel="stylesheet" href="/css/personal-music.css">
   <script src="/js/personal-desktop-core.js" defer></script>
   <script src="/js/personal-music-core.js" defer></script>
+  <script src="/js/personal-music.js" defer></script>
   <script src="/js/personal-desktop.js" defer></script>
 </head>
 <body>
@@ -203,14 +205,15 @@ function renderHome(model) {
         </div>
       </section>
 
-      ${renderMusicSummary(model.music)}
-
-      <section class="wander-object desktop-object">
-        <span class="wander-label">随机漫游</span>
-        <button class="wander-button" type="button"${articlePaths.length ? '' : ' disabled'} aria-label="随机阅读一篇文章">
-          <img src="/img/personal-desktop/compass.webp" alt="" width="220" height="220" loading="lazy">
-        </button>
-      </section>
+      <div class="music-wander-pair">
+        ${renderMusicSummary(model.music)}
+        <section class="wander-object desktop-object">
+          <span class="wander-label">随机漫游</span>
+          <button class="wander-button" type="button"${articlePaths.length ? '' : ' disabled'} aria-label="随机阅读一篇文章">
+            <img src="/img/personal-desktop/compass.webp" alt="" width="220" height="220" loading="lazy">
+          </button>
+        </section>
+      </div>
 
       <section class="identity-object desktop-object" aria-labelledby="identity-heading">
         <a class="identity-link" href="${escapeHtml(safeUrl(routes.about))}" aria-label="了解 Uriosh">

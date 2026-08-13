@@ -26,6 +26,13 @@ test('normalizes three music sources without accepting unlicensed direct audio',
   assert.equal(sources[2].tracks.length, 1);
 });
 
+test('normalizes contractual sources in stable order when input is reordered', () => {
+  const [qq, playable, ambient] = contractualSources();
+  const sources = core.normalizeMusicSources({ sources: [ambient, qq, playable] });
+
+  assert.deepEqual(sources.map(source => source.id), ['qq', 'playable', 'ambient']);
+});
+
 test('rejects a source set missing a contractual source', () => {
   assert.deepEqual(core.normalizeMusicSources({ sources: contractualSources().slice(0, 2) }), []);
 });

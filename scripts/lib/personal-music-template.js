@@ -57,14 +57,17 @@ function renderMusicDock(music) {
     <div class="music-dock-settings"><button type="button" data-music-action="mute" aria-label="静音">${icon('speaker-high')}</button><button type="button" data-music-action="mode" aria-label="切换播放模式">${icon('repeat')}</button></div>
     <div class="music-queue" data-music-queue><p data-music-queue-status aria-live="polite">播放队列</p><ul>${queue}</ul></div>
     <audio class="music-audio" data-music-audio preload="none"></audio>
+    <button class="music-restore" type="button" data-music-action="restore" aria-label="恢复音乐播放器">${icon('music-notes')}</button>
   </section>`;
 }
 
 function renderMusicSummary(music) {
   if (!musicSources(music).length) return '';
   return `<section class="music-summary" data-music-summary aria-label="正在播放">
-    <span>正在播放</span><strong data-music-title>等待选择</strong><small data-music-artist>—</small>
-    ${renderMusicControls('music-summary-controls')}
+    <img data-music-cover src="${escapeHtml(safeUrl(music.fallbackCover, '/img/personal-desktop/music-live.jpg'))}" alt="" width="76" height="76">
+    <div class="music-summary-copy"><span>正在播放</span><strong data-music-title>等待选择</strong><small data-music-artist>—</small>
+      ${renderMusicControls('music-summary-controls')}
+    </div>
   </section>`;
 }
 

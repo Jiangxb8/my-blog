@@ -1,3 +1,6 @@
+const SOURCE_ID = 'qq';
+const DEFAULT_TIMEOUT_MS = 8000;
+
 function isHttpsUrl(value) {
   try {
     return new URL(String(value || '')).protocol === 'https:';
@@ -6,40 +9,88 @@ function isHttpsUrl(value) {
   }
 }
 
-function normalizePlaylistPayload(payload) {
-  if (!Array.isArray(payload)) return [];
-  return payload.map(track => ({
-    title: String(track?.title || track?.name || '').trim(),
-    artist: String(track?.artist || '').trim(),
-    url: String(track?.url || '').trim(),
-    cover: String(track?.cover || track?.pic || '').trim()
-  })).filter(track => track.title && track.artist && isHttpsUrl(track.url) && isHttpsUrl(track.cover));
+function string(value) {
+  return String(value || '').trim();
 }
 
-function json(payload, status, cacheControl) {
-  return new Response(JSON.stringify(payload), {
+function normalizePlaylistPayload(payload) {
+  if (!Array.isArray(payload)) return [];
+  return payload.map((track, index) => {
+    const url = string(track?.url);
+    if (!isHttpsUrl(url)) return null;
+    const title = string(track?.title || track?.name);
+    const artist = string(track?.artist || track?.author);
+    if (!title || !artist) return null;
+    const cover = string(track?.cover || track?.pic);
+    const sourceUrl = string(track?.sourceUrl || track?.source_url);
+    return {
+      id: string(track?.id || track?.songmid || track?.mid) || `${SOURCE_ID}-${index}`,
+      title,
+      artist,
+      url,
+      cover: isHttpsUrl(cover) ? cover : '',
+      mime: string(track?.mime),
+      sourceUrl: isHttpsUrl(sourceUrl) ? sourceUrl : '',
+      licenseName: string(track?.licenseName || track?.license_name)
+    };
+  }).filter(Boolean);
+}
+
+function json(tracks, status, cacheControl) {
+  return new Response(JSON.stringify({ sourceId: SOURCE_ID, tracks }), {
     status,
     headers: {
       'content-type': 'application/json; charset=utf-8',
-      'cache-control': cacheControl
+      'cache-control': cacheControl,
+      'x-content-type-options': 'nosniff'
     }
   });
 }
 
+function timeoutAfter(timeoutMs, controller) {
+  let timer;
+  let expired = false;
+  const promise = new Promise((_resolve, reject) => {
+    timer = setTimeout(() => {
+      expired = true;
+      controller.abort();
+      const error = new Error('playlist timeout');
+      error.name = 'TimeoutError';
+      reject(error);
+    }, timeoutMs);
+  });
+  return { promise, expired: () => expired, clear: () => clearTimeout(timer) };
+}
+
 export async function onRequestGet({ request, data }) {
-  const id = new URL(request.url).searchParams.get('id') || '';
-  if (!/^\d{1,20}$/.test(id)) return json([], 400, 'no-store');
+  const params = new URL(request.url).searchParams;
+  const source = params.get('source') || '';
+  const id = params.get('id') || '';
+  if (source !== SOURCE_ID || !/^\d{1,20}$/.test(id)) return json([], 400, 'no-store');
 
   const upstream = new URL('https://api.injahow.cn/meting/');
   upstream.search = new URLSearchParams({ server: 'tencent', type: 'playlist', id }).toString();
+  const controller = new AbortController();
+  const timeoutMs = Number.isFinite(data?.timeoutMs) && data.timeoutMs > 0 ? data.timeoutMs : DEFAULT_TIMEOUT_MS;
+  const deadline = timeoutAfter(timeoutMs, controller);
 
   try {
     const fetcher = data?.fetch || fetch;
-    const response = await fetcher(upstream, { headers: { accept: 'application/json' } });
-    if (!response.ok) return json([], 502, 'no-store');
-    const tracks = normalizePlaylistPayload(await response.json());
+    const tracks = await Promise.race([
+      (async () => {
+        const response = await fetcher(upstream, {
+          headers: { accept: 'application/json' },
+          signal: controller.signal
+        });
+        if (!response.ok) throw new Error('playlist upstream failed');
+        return normalizePlaylistPayload(await response.json());
+      })(),
+      deadline.promise
+    ]);
     return json(tracks, tracks.length ? 200 : 502, tracks.length ? 'public, max-age=300' : 'no-store');
-  } catch (_error) {
-    return json([], 502, 'no-store');
+  } catch (error) {
+    return json([], deadline.expired() || error?.name === 'TimeoutError' ? 504 : 502, 'no-store');
+  } finally {
+    deadline.clear();
   }
 }

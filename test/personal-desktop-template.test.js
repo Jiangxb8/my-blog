@@ -77,6 +77,16 @@ test('shared dock owns audio while homepage summary only mirrors controls', () =
   assert.match(html, /data-music-summary/);
   assert.match(html, /正在播放[\s\S]*data-music-title[\s\S]*music-summary-controls/);
   assert.doesNotMatch(html, /autoplay/);
+  assert.match(html, /href="\/css\/personal-music\.css"/);
+  assert.match(html, /src="\/js\/personal-music\.js"/);
+});
+
+test('pairs the homepage music summary with random walk and exposes dock restore states', () => {
+  const html = renderHome(model);
+
+  assert.match(html, /class="music-wander-pair"[\s\S]*data-music-summary[\s\S]*wander-object/);
+  assert.match(html, /data-music-action="restore"/);
+  assert.match(html, />QQ音乐<[\s\S]*>可播放精选<[\s\S]*>轻音乐</);
 });
 
 test('renders accessible previous, play and next music controls', () => {
