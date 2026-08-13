@@ -252,6 +252,21 @@ test('persistent utility and calendar controls keep 44px hit areas at responsive
   assert.match(declarationsFor(desktopCss, '.calendar-control,\n.calendar-today'), /min-width:\s*44px;[\s\S]*min-height:\s*44px;/);
 });
 
+test('mobile music dock keeps source tabs and close controls reachable', () => {
+  const html = renderHome(model);
+  const mobileMusic = musicCss.slice(musicCss.indexOf('@media (max-width: 600px)'));
+  assert.match(html, /data-music-action="minimize"[^>]+aria-label="最小化音乐播放器"/);
+  assert.match(html, /data-music-action="close"[^>]+aria-label="关闭音乐播放器"/);
+  assert.match(mobileMusic, /\.music-dock\s*\{[^}]*grid-template-areas:\s*'sources actions'[\s\S]*'now controls';/);
+  assert.match(mobileMusic, /\.music-dock header\s*\{[^}]*display:\s*contents;/);
+  assert.match(mobileMusic, /\.music-dock header > span,[\s\S]*\.music-queue\s*\{\s*display:\s*none;/);
+  assert.match(mobileMusic, /\.music-dock-actions\s*\{[^}]*grid-area:\s*actions;/);
+  assert.match(mobileMusic, /\.music-source-tabs\s*\{[^}]*grid-area:\s*sources;/);
+  assert.doesNotMatch(mobileMusic, /\.music-dock header,[\s\S]*\.music-queue\s*\{\s*display:\s*none;/);
+  assert.match(mobileMusic, /\.music-dock\.is-minimized > :not\(\.music-restore\)\s*\{\s*display:\s*none;/);
+  assert.match(mobileMusic, /\.music-dock\.is-minimized \.music-restore\s*\{[^}]*width:\s*52px;[^}]*height:\s*52px;/);
+});
+
 test('desktop and mobile pages reserve the expanded dock height below content', () => {
   const desktopDock = declarationsFor(musicCss, '.music-dock');
   assert.match(declarationsFor(musicCss, 'html[data-personal-desktop] body,\nhtml[data-personal-inner] body'), /padding-bottom:\s*calc\(156px \+ env\(safe-area-inset-bottom\)\);/);

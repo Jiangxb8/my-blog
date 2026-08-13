@@ -41,7 +41,7 @@ function renderMusicDock(music) {
   const fallbackCover = safeUrl(music.fallbackCover, '/img/personal-desktop/music-live.jpg');
   const tabs = sources.map((source, index) => `<button type="button" role="tab" id="music-tab-${escapeHtml(source.id)}" aria-controls="music-source-panel" data-music-source="${escapeHtml(source.id)}" aria-selected="${index === 0 ? 'true' : 'false'}" tabindex="${index === 0 ? '0' : '-1'}">${escapeHtml(source.label)}</button>`).join('');
   return `<section class="music-dock music-capsule" data-music-dock data-music-sources="${escapeHtml(dataForHtml(sources))}" aria-label="音乐播放器">
-    <header><span>音乐</span><div class="music-dock-actions"><button type="button" data-music-action="minimize" aria-label="最小化播放器">${icon('minus')}</button><button type="button" data-music-action="close" aria-label="关闭播放器">${icon('x')}</button></div></header>
+    <header><span>音乐</span><div class="music-dock-actions"><button type="button" data-music-action="minimize" aria-label="最小化音乐播放器">${icon('minus')}</button><button type="button" data-music-action="close" aria-label="关闭音乐播放器">${icon('x')}</button></div></header>
     <div class="music-source-tabs" role="tablist" aria-label="音乐来源">${tabs}</div>
     <div class="music-now-playing"><img class="music-cover" data-music-cover src="${escapeHtml(fallbackCover)}" alt="" width="72" height="72"><div><span>正在播放</span><strong data-music-title>等待选择</strong><small data-music-artist>—</small><p data-music-status aria-live="polite">点击播放</p></div></div>
     ${renderMusicControls('music-controls')}

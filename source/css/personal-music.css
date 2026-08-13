@@ -148,15 +148,20 @@ html.music-dock-closed body { padding-bottom: calc(72px + env(safe-area-inset-bo
   html[data-personal-inner] body { padding-bottom: calc(116px + env(safe-area-inset-bottom)); }
   html.music-dock-minimized body,
   html.music-dock-closed body { padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
-  .music-dock { left: 12px; right: 12px; bottom: max(10px, env(safe-area-inset-bottom)); width: auto; max-width: calc(100vw - 24px); grid-template-columns: minmax(0, 1fr) auto; gap: 8px 10px; padding: 12px; border-radius: 22px; }
-  .music-dock header,
+  .music-dock { left: 12px; right: 12px; bottom: max(10px, env(safe-area-inset-bottom)); width: auto; max-width: calc(100vw - 24px); grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'sources actions' 'now controls'; gap: 8px 10px; padding: 12px; border-radius: 22px; }
+  .music-dock header { display: contents; }
+  .music-dock header > span,
   .music-queue { display: none; }
-  .music-now-playing { grid-template-columns: 54px minmax(0, 1fr); }
+  .music-dock-actions { grid-area: actions; justify-self: end; }
+  .music-source-tabs { grid-area: sources; grid-column: auto; min-width: 0; }
+  .music-now-playing { grid-area: now; grid-template-columns: 54px minmax(0, 1fr); }
+  .music-controls { grid-area: controls; }
   .music-cover,
   .music-now-playing img { width: 54px; height: 54px; }
   .music-dock-settings { display: none; }
-  .music-source-tabs { grid-column: 1 / -1; }
   .music-dock.is-minimized { left: auto; width: 142px; }
+  .music-dock.is-minimized > :not(.music-restore) { display: none; }
+  .music-dock.is-minimized .music-restore { display: inline-grid; width: 52px; height: 52px; }
   .music-summary { grid-template-columns: 60px minmax(0, 1fr); padding: 12px; }
   .music-summary > img { width: 60px; height: 60px; }
 }
