@@ -1,6 +1,7 @@
 'use strict';
 
 const { renderInnerPage, normalizeInnerPost } = require('./lib/personal-inner-template');
+const { buildHomeModel } = require('./lib/personal-desktop-model');
 
 const PAGE_ROUTES = ['writing', 'about', 'projects', 'moments', 'recommendations', 'links', 'scene'];
 
@@ -21,9 +22,10 @@ hexo.extend.generator.register('personal-desktop-inner-pages', function personal
     posts,
     links: flattenLinks(allData.link)
   };
+  const music = buildHomeModel({ posts: [], config: hexo.config, data: desktop }).music;
 
   return PAGE_ROUTES.map(route => ({
     path: `${route}/index.html`,
-    data: renderInnerPage({ ...context, route })
+    data: renderInnerPage({ ...context, music, route })
   }));
 });

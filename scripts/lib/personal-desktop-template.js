@@ -1,11 +1,14 @@
 'use strict';
 
+const { renderMusicDock, renderMusicSummary } = require('./personal-music-template');
+
 const ROUTE_DEFAULTS = {
   writing: '/writing/',
   projects: '/projects/',
   moments: '/moments/',
   recommendations: '/recommendations/',
   links: '/links/',
+  tools: '/tools/',
   about: '/about/'
 };
 
@@ -15,6 +18,7 @@ const NAV_ITEMS = [
   ['moments', '片刻', 'camera'],
   ['recommendations', '推荐分享', 'star'],
   ['links', '友链', 'link'],
+  ['tools', '工具箱', 'toolbox'],
   ['about', '关于网站', 'user']
 ];
 
@@ -61,30 +65,6 @@ function renderSocialLink(link) {
 
   const external = /^https:\/\//i.test(safeHref);
   return `<a class="social-link" href="${escapeHtml(safeHref)}"${external ? ' target="_blank" rel="noopener noreferrer"' : ''}>${icon(iconName)}<span>${label}</span></a>`;
-}
-
-function renderMusic(music) {
-  if (!music) return '';
-  const playlistId = String(music.playlistId || '').replace(/\D/g, '');
-  const apiUrl = `/api/music/playlist?id=${encodeURIComponent(playlistId)}`;
-  const fallbackApiUrl = `https://api.injahow.cn/meting/?server=tencent&type=playlist&id=${encodeURIComponent(playlistId)}`;
-  return `<section class="music-capsule" aria-label="QQ 音乐歌单" data-provider="${escapeHtml(music.provider)}" data-playlist-id="${escapeHtml(playlistId)}" data-playlist-api="${escapeHtml(apiUrl)}" data-playlist-fallback-api="${escapeHtml(fallbackApiUrl)}">
-    <img class="music-cover" src="${escapeHtml(safeUrl(music.cover))}" alt="" width="72" height="72">
-    <div class="music-copy">
-      <span class="music-kicker">QQ 音乐</span>
-      <strong data-music-title>${escapeHtml(music.songTitle || music.title)}</strong>
-      <span data-music-artist>${escapeHtml(music.artist)}</span>
-      <span class="music-status" aria-live="polite">点击播放</span>
-      <span class="music-progress" aria-hidden="true"><i></i></span>
-      <a class="music-fallback" href="${escapeHtml(safeUrl(music.shareUrl))}" target="_blank" rel="noopener noreferrer">QQ 歌单${icon('arrow-up-right')}</a>
-    </div>
-    <div class="music-controls" aria-label="音乐播放控制">
-      <button class="music-control music-previous" type="button" aria-label="上一首" disabled>${icon('skip-back')}</button>
-      <button class="round-control music-toggle" type="button" aria-label="播放音乐">${icon('play')}</button>
-      <button class="music-control music-next" type="button" aria-label="下一首" disabled>${icon('skip-forward')}</button>
-    </div>
-    <audio class="music-audio" preload="none"></audio>
-  </section>`;
 }
 
 function renderSiteStats() {
@@ -163,7 +143,7 @@ function renderHome(model) {
   const scene = scenes[0];
   const title = escapeHtml(site.title || identity.name || 'Uriosh');
   const description = escapeHtml(identity.summary || '记录研究、构建与生活。');
-  const runtimeData = jsonForHtml({ scenes, articlePaths });
+  const runtimeData = jsonForHtml({ scenes, articlePaths, music: model.music || null });
 
   return `<!doctype html>
 <html lang="zh-CN" data-personal-desktop data-theme="light">
@@ -178,6 +158,7 @@ function renderHome(model) {
   <link rel="stylesheet" href="/vendor/phosphor/regular/style.css">
   <link rel="stylesheet" href="/css/personal-desktop.css">
   <script src="/js/personal-desktop-core.js" defer></script>
+  <script src="/js/personal-music-core.js" defer></script>
   <script src="/js/personal-desktop.js" defer></script>
 </head>
 <body>
@@ -222,7 +203,7 @@ function renderHome(model) {
         </div>
       </section>
 
-      ${renderMusic(model.music)}
+      ${renderMusicSummary(model.music)}
 
       <section class="wander-object desktop-object">
         <span class="wander-label">随机漫游</span>
@@ -244,6 +225,8 @@ function renderHome(model) {
       ${renderMoments(moments, routes)}
     </main>
   </div>
+
+  ${renderMusicDock(model.music)}
 
   <dialog class="home-search" id="home-search">
     <form method="dialog" class="search-panel">

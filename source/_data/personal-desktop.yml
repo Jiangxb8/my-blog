@@ -11,6 +11,7 @@ routes:
   moments: /moments/
   recommendations: /recommendations/
   links: /links/
+  tools: /tools/
   about: /about/
 
 social:
@@ -28,13 +29,44 @@ social:
     icon: graduation-cap
 
 music:
-  provider: qq
-  playlist_id: '4641294751'
-  share_url: https://c6.y.qq.com/base/fcgi-bin/u?__=sgk12msraVev
-  title: 华语 live
-  song_title: 晴天 (Live)
-  artist: 周杰伦
-  cover: /img/personal-desktop/music-live.jpg
+  sources:
+    - id: qq
+      label: QQ音乐
+      kind: qq
+      playlist_id: '4641294751'
+      share_url: https://c6.y.qq.com/base/fcgi-bin/u?__=sgk12msraVev
+    - id: playable
+      label: 可播放精选
+      kind: history
+    - id: ambient
+      label: 轻音乐
+      kind: direct
+      tracks:
+        - id: etherea
+          title: Etherea
+          artist: Colin Ross
+          url: https://upload.wikimedia.org/wikipedia/commons/5/58/Colin_Ross_-_Etherea.ogg
+          cover: /img/personal-desktop/music-live.jpg
+          mime: audio/ogg
+          source_url: https://commons.wikimedia.org/wiki/File:Colin_Ross_-_Etherea.ogg
+          license_name: CC BY-SA 3.0
+        - id: seelenlachen
+          title: Seelenlachen
+          artist: SourBeatCream
+          url: https://upload.wikimedia.org/wikipedia/commons/f/fa/Sbc_seelenlachen.ogg
+          cover: /img/personal-desktop/music-live.jpg
+          mime: audio/ogg
+          source_url: https://commons.wikimedia.org/wiki/File:Sbc_seelenlachen.ogg
+          license_name: CC BY-SA 3.0
+        - id: bp-et-minor
+          title: BP ET minor
+          artist: Sciurid
+          url: https://upload.wikimedia.org/wikipedia/commons/4/43/BP_ET_minor.ogg
+          cover: /img/personal-desktop/music-live.jpg
+          mime: audio/ogg
+          source_url: https://commons.wikimedia.org/wiki/File:BP_ET_minor.ogg
+          license_name: CC0
+  fallback_cover: /img/personal-desktop/music-live.jpg
 
 scenes:
   - src: /img/personal-desktop/today-scene.webp

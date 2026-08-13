@@ -1,5 +1,7 @@
 'use strict';
 
+const { normalizeMusicSources } = require('../../source/js/personal-music-core');
+
 const DEFAULT_COVER = '/img/personal-desktop/article-pen.webp';
 
 function toArray(value) {
@@ -76,24 +78,10 @@ function isHttpsUrl(value) {
 }
 
 function normalizeMusic(value = {}) {
-  const playlistId = String(value.playlist_id || '').trim();
-  const shareUrl = String(value.share_url || '').trim();
-  if (
-    value.provider !== 'qq'
-    || !/^\d{6,20}$/.test(playlistId)
-    || !isHttpsUrl(shareUrl)
-    || !isLocalAsset(value.cover)
-  ) return null;
-
-  return {
-    provider: 'qq',
-    playlistId,
-    shareUrl,
-    title: String(value.title || 'QQ 音乐歌单'),
-    songTitle: String(value.song_title || ''),
-    artist: String(value.artist || ''),
-    cover: value.cover
-  };
+  const sources = normalizeMusicSources(value);
+  const fallbackCover = String(value.fallback_cover || value.fallbackCover || '').trim();
+  if (!sources.length || !((isLocalAsset(fallbackCover) && fallbackCover.startsWith('/img/')) || isHttpsUrl(fallbackCover))) return null;
+  return { sources, fallbackCover };
 }
 
 function buildHomeModel({ posts, config = {}, data = {}, now = new Date() }) {

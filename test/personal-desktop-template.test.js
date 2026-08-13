@@ -33,15 +33,11 @@ const model = {
     image: '/img/personal-desktop/project-botanical.webp'
   }],
   moments: [{ src: '/img/personal-desktop/moment-lake.webp', alt: '湖边的安静片刻' }],
-  music: {
-    provider: 'qq',
-    playlistId: '4641294751',
-    shareUrl: 'https://c6.y.qq.com/base/fcgi-bin/u?__=sgk12msraVev',
-    title: '华语 live',
-    songTitle: '晴天 (Live)',
-    artist: '周杰伦',
-    cover: '/img/personal-desktop/music-live.jpg'
-  },
+  music: { sources: [
+    { id: 'qq', label: 'QQ音乐', kind: 'qq', playlistId: '4641294751', shareUrl: 'https://c6.y.qq.com/base/fcgi-bin/u?__=sgk12msraVev', tracks: [] },
+    { id: 'playable', label: '可播放精选', kind: 'history', playlistId: '', shareUrl: '', tracks: [] },
+    { id: 'ambient', label: '轻音乐', kind: 'direct', playlistId: '', shareUrl: '', tracks: [] }
+  ], fallbackCover: '/img/personal-desktop/music-live.jpg' },
   latest: {
     title: '给互联网留下一点痕迹',
     path: '/2026/05/21/%E6%88%91%E7%9A%84%E7%AC%AC%E4%B8%80%E7%AF%87%E5%8D%9A%E5%AE%A2/',
@@ -73,26 +69,22 @@ test('renders enabled profile URLs with truthful external states', () => {
   assert.doesNotMatch(html, /href=""/);
 });
 
-test('renders QQ music with a native in-page player and secondary official fallback', () => {
+test('shared dock owns audio while homepage summary only mirrors controls', () => {
   const html = renderHome(model);
 
-  assert.match(html, /class="music-capsule"/);
-  assert.match(html, /晴天 \(Live\)/);
-  assert.match(html, /<audio[^>]+class="music-audio"[^>]+preload="none"/);
-  assert.match(html, /<button[^>]+class="round-control music-toggle"[^>]+aria-label="播放音乐"/);
-  assert.match(html, /class="music-fallback"[^>]+href="https:\/\/c6\.y\.qq\.com\/base\/fcgi-bin\/u\?__=sgk12msraVev"/);
-  assert.match(html, /class="music-status"[^>]*>点击播放<\/span>/);
-  assert.match(html, /data-provider="qq" data-playlist-id="4641294751"/);
+  assert.equal((html.match(/<audio/g) || []).length, 1);
+  assert.match(html, /data-music-dock/);
+  assert.match(html, /data-music-summary/);
+  assert.match(html, /正在播放[\s\S]*data-music-title[\s\S]*music-summary-controls/);
   assert.doesNotMatch(html, /autoplay/);
-  assert.doesNotMatch(html, /<a[^>]+class="round-control music-toggle"/);
 });
 
 test('renders accessible previous, play and next music controls', () => {
   const html = renderHome(model);
 
-  assert.match(html, /<button[^>]+class="music-control music-previous"[^>]+aria-label="上一首"[^>]*>[\s\S]*ph-skip-back/);
-  assert.match(html, /<button[^>]+class="round-control music-toggle"[^>]+aria-label="播放音乐"[^>]*>[\s\S]*ph-play/);
-  assert.match(html, /<button[^>]+class="music-control music-next"[^>]+aria-label="下一首"[^>]*>[\s\S]*ph-skip-forward/);
+  assert.match(html, /data-music-action="previous"[^>]+aria-label="上一首"/);
+  assert.match(html, /data-music-action="toggle"[^>]+aria-label="播放音乐"/);
+  assert.match(html, /data-music-action="next"[^>]+aria-label="下一首"/);
 });
 
 test('renders the compact identity card as one about-page link', () => {

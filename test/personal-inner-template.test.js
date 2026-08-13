@@ -25,6 +25,12 @@ const social = [
   { label: 'ResearchGate', url: 'https://www.researchgate.net/profile/Ruijie-Yao-2?ev=hdr_xprf', icon: 'graduation-cap' }
 ];
 
+const music = { sources: [
+  { id: 'qq', label: 'QQ音乐', kind: 'qq', playlistId: '4641294751', shareUrl: 'https://c6.y.qq.com/base/fcgi-bin/u?__=sgk12msraVev', tracks: [] },
+  { id: 'playable', label: '可播放精选', kind: 'history', playlistId: '', shareUrl: '', tracks: [] },
+  { id: 'ambient', label: '轻音乐', kind: 'direct', playlistId: '', shareUrl: '', tracks: [] }
+], fallbackCover: '/img/personal-desktop/music-live.jpg' };
+
 const pages = {
   about: {
     title: '关于网站',
@@ -69,6 +75,7 @@ function render(route, extra = {}) {
     routes,
     social,
     pages,
+    music,
     posts: [post],
     links: pages.links.items,
     ...extra
@@ -83,6 +90,13 @@ test('renders a shared floating navigation with route-aware current state', () =
   assert.match(html, /href="\/writing\/"/);
   assert.match(html, /href="\/about\/"/);
   assert.match(html, /vendor\/phosphor\/regular\/style\.css/);
+});
+
+test('inner pages include the shared dock and tools navigation', () => {
+  const html = render('about');
+  assert.match(html, /data-music-dock/);
+  assert.match(html, /href="\/tools\/"[^>]*>[^<]*|工具箱/);
+  assert.equal((html.match(/<audio/g) || []).length, 1);
 });
 
 test('renders writing view tabs and keeps encoded article permalinks', () => {
