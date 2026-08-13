@@ -392,7 +392,10 @@
       }
       if (action === 'minimize') state.minimized = !state.minimized;
       if (action === 'close') state.closed = true;
-      if (action === 'restore') state.closed = false;
+      if (action === 'restore') {
+        state.closed = false;
+        state.minimized = false;
+      }
       persist();
       renderState();
       return true;

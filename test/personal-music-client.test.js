@@ -447,5 +447,6 @@ test('delegates mode mute minimize close and restore actions to the shared dock'
   assert.equal(harness.dock.classList.contains('is-closed'), true);
 
   harness.window.document.dispatch('click', { target: action('restore') });
+  assert.equal(harness.dock.classList.contains('is-minimized'), false);
   assert.equal(harness.dock.classList.contains('is-closed'), false);
 });
