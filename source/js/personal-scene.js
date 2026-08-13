@@ -43,11 +43,16 @@
     const license = gallery.querySelector('[data-scene-license]');
     const dimensions = gallery.querySelector('[data-scene-dimensions]');
     const date = gallery.querySelector('[data-scene-date]');
+    const position = gallery.querySelector('[data-scene-position]');
+    const previous = gallery.querySelector('[data-scene-action="previous"]');
+    const next = gallery.querySelector('[data-scene-action="next"]');
     const download = gallery.querySelector('[data-scene-download]');
     const source = gallery.querySelector('[data-scene-source]');
     const initialImageUrl = image.getAttribute('src');
     const initialImageTitle = image.alt;
     const requestedDate = new URLSearchParams(root.location.search).get('date');
+    const cache = new Map();
+    let loading = false;
 
     function validDateKey(value) {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(value || '')) return false;
@@ -106,25 +111,13 @@
       });
     }
 
-    const dateKey = validDateKey(requestedDate)
-      ? requestedDate
-      : core.formatDateKey(new Date(), 'Asia/Shanghai');
-    const { apiUrl, downloadUrl } = buildSceneUrls(dateKey);
-    download.href = downloadUrl;
-    date.textContent = dateKey;
+    function renderNavigation(navigator, dateKeys) {
+      if (position) position.textContent = `${navigator.position()} / ${dateKeys.length}`;
+      if (previous) previous.disabled = loading || !navigator.hasPrevious();
+      if (next) next.disabled = loading || !navigator.hasNext();
+    }
 
-    return root.fetch(apiUrl)
-    .then(response => {
-      if (!response.ok) throw new Error('Daily scene request failed');
-      return response.json();
-    })
-    .then(payload => {
-      const scene = core.normalizeDailyScenePayload(payload);
-      if (!scene) throw new Error('Invalid daily scene payload');
-      const state = sceneAssetState(scene, downloadUrl);
-      return preload(state.imageUrl).then(() => ({ scene, state }));
-    })
-    .then(({ scene, state }) => {
+    function renderScene(scene, state) {
       image.src = state.imageUrl;
       image.alt = scene.title;
       setDownload(state);
@@ -150,8 +143,68 @@
         source.removeAttribute('href');
       }
       finish('已载入 Wikimedia 每日图片');
-    })
-    .catch(() => showFallback(dateKey));
+    }
+
+    async function loadAndDecode(dateKey) {
+      if (cache.has(dateKey)) return cache.get(dateKey);
+      const { apiUrl, downloadUrl } = buildSceneUrls(dateKey);
+      const response = await root.fetch(apiUrl);
+      if (!response.ok) throw new Error('Daily scene request failed');
+      const scene = core.normalizeDailyScenePayload(await response.json());
+      if (!scene || scene.date !== dateKey) throw new Error('Invalid daily scene payload');
+      const state = sceneAssetState(scene, downloadUrl);
+      await preload(state.imageUrl);
+      const loaded = { scene, state };
+      cache.set(dateKey, loaded);
+      return loaded;
+    }
+
+    const today = core.formatDateKey(new Date(), 'Asia/Shanghai');
+    const dateKeys = core.recentDateKeys(new Date(), 5, 'Asia/Shanghai');
+    const initialDate = validDateKey(requestedDate) && dateKeys.includes(requestedDate)
+      ? requestedDate
+      : today;
+    const navigator = core.createSceneNavigator(dateKeys, initialDate);
+
+    async function loadCurrent(options = {}) {
+      const dateKey = navigator.current();
+      loading = true;
+      gallery.setAttribute('aria-busy', 'true');
+      status.textContent = '正在获取今日图片';
+      renderNavigation(navigator, dateKeys);
+      try {
+        const loaded = await loadAndDecode(dateKey);
+        renderScene(loaded.scene, loaded.state);
+        root.history?.replaceState?.(null, '', `/scene/?date=${encodeURIComponent(dateKey)}`);
+        return true;
+      } catch (_error) {
+        if (options.initial) showFallback(dateKey);
+        else finish('未能载入这一天的景象，已保留当前图片');
+        return false;
+      } finally {
+        loading = false;
+        renderNavigation(navigator, dateKeys);
+      }
+    }
+
+    async function move(direction) {
+      if (loading) return false;
+      if (direction < 0) navigator.previous();
+      else navigator.next();
+      const loaded = await loadCurrent();
+      if (!loaded) {
+        if (direction < 0) navigator.next();
+        else navigator.previous();
+        renderNavigation(navigator, dateKeys);
+      }
+      return loaded;
+    }
+
+    date.textContent = navigator.current();
+    renderNavigation(navigator, dateKeys);
+    previous?.addEventListener('click', () => move(-1));
+    next?.addEventListener('click', () => move(1));
+    return loadCurrent({ initial: true });
   }
 
   return { buildSceneUrls, fallbackAssetState, sceneAssetState, init };

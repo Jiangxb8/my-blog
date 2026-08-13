@@ -159,6 +159,9 @@ test('renders the daily scene gallery with truthful attribution and download con
   assert.match(html, /data-scene-download/);
   assert.match(html, /\/js\/personal-scene\.js/);
   assert.match(html, /正在获取今日图片/);
+  assert.match(html, /data-scene-action="previous"[^>]+aria-label="上一张图片"/);
+  assert.match(html, /data-scene-action="next"[^>]+aria-label="下一张图片"/);
+  assert.match(html, /data-scene-position[^>]*>1 \/ 5</);
 });
 
 test('places the exact POTD date eyebrow above a geometry-reserved image stage', () => {

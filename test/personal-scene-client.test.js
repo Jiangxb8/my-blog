@@ -12,12 +12,14 @@ const {
 
 function element(initial = {}) {
   const attributes = new Map(Object.entries(initial.attributes || {}));
+  const listeners = new Map();
   return {
     textContent: initial.textContent || '',
     hidden: Boolean(initial.hidden),
     src: initial.src || '',
     alt: initial.alt || '',
     href: initial.href || '',
+    disabled: Boolean(initial.disabled),
     getAttribute(name) { return name === 'src' ? this.src : attributes.get(name) ?? null; },
     setAttribute(name, value) { attributes.set(name, String(value)); },
     removeAttribute(name) {
@@ -26,6 +28,8 @@ function element(initial = {}) {
       if (name === 'download') delete this.download;
     },
     querySelector() { return this.label; },
+    addEventListener(type, listener) { listeners.set(type, listener); },
+    async click() { return listeners.get('click')?.(); },
     label: initial.label || null,
     attributes
   };
@@ -41,6 +45,9 @@ function sceneDom() {
     '[data-scene-license]': element({ textContent: '—' }),
     '[data-scene-dimensions]': element({ textContent: '—' }),
     '[data-scene-date]': element(),
+    '[data-scene-position]': element({ textContent: '1 / 5' }),
+    '[data-scene-action="previous"]': element(),
+    '[data-scene-action="next"]': element({ disabled: true }),
     '[data-scene-download]': element({ href: '/api/daily-scene/download', label: element({ textContent: '下载高清原图' }) }),
     '[data-scene-source]': element({ hidden: true })
   };
@@ -49,24 +56,44 @@ function sceneDom() {
   return { elements, gallery };
 }
 
-function clientRoot(fetcher) {
+function scenePayload(date, title = `Scene ${date}`) {
+  return {
+    date,
+    title,
+    description: `Description ${date}`,
+    artist: `Artist ${date}`,
+    licenseName: 'CC BY 4.0',
+    licenseUrl: 'https://commons.wikimedia.org/license',
+    sourcePage: `https://commons.wikimedia.org/wiki/${date}`,
+    previewUrl: `https://upload.wikimedia.org/${date}.jpg`,
+    originalUrl: `https://upload.wikimedia.org/original-${date}.jpg`,
+    width: 1600,
+    height: 1000,
+    isFallback: false
+  };
+}
+
+function clientRoot(fetcher, options = {}) {
   const { elements, gallery } = sceneDom();
+  const historyCalls = [];
   return {
     root: {
       document: { querySelector: selector => selector === '[data-scene-gallery]' ? gallery : null },
-      location: { search: '?date=2026-08-12' },
+      location: { search: options.search || '?date=2026-08-12' },
+      history: { replaceState(_state, _title, url) { historyCalls.push(url); } },
       fetch: fetcher,
       Image: class {
         set src(value) { this.currentSrc = value; }
         decode() { return Promise.resolve(); }
       },
       PersonalDesktopCore: {
-        formatDateKey: () => '2026-08-12',
-        normalizeDailyScenePayload: payload => payload
+        ...require('../source/js/personal-desktop-core'),
+        recentDateKeys: () => ['2026-08-13', '2026-08-12', '2026-08-11', '2026-08-10', '2026-08-09']
       }
     },
     elements,
-    gallery
+    gallery,
+    historyCalls
   };
 }
 
@@ -146,4 +173,67 @@ test('normalized fallback replaces every remote attribution field as one local s
   assert.equal(elements['[data-scene-source]'].href, '');
   assert.equal(elements['[data-scene-download]'].href, fallback.originalUrl);
   assert.equal(elements['[data-scene-download]'].label.textContent, '下载备用原图');
+});
+
+test('detail navigation swaps all dated fields after decode and updates the URL', async () => {
+  const requests = [];
+  const { root, elements, historyCalls } = clientRoot(async url => {
+    requests.push(url);
+    const date = new URL(url, 'https://uriosh.com').searchParams.get('date');
+    return Response.json(scenePayload(date));
+  });
+
+  await init(root);
+  await elements['[data-scene-action="previous"]'].click();
+
+  assert.equal(elements['[data-scene-full]'].src, 'https://upload.wikimedia.org/2026-08-11.jpg');
+  assert.equal(elements['[data-scene-title]'].textContent, 'Scene 2026-08-11');
+  assert.equal(elements['[data-scene-date]'].textContent, '2026-08-11');
+  assert.equal(elements['[data-scene-download]'].href, '/api/daily-scene/download?date=2026-08-11');
+  assert.equal(elements['[data-scene-source]'].href, 'https://commons.wikimedia.org/wiki/2026-08-11');
+  assert.equal(elements['[data-scene-position]'].textContent, '3 / 5');
+  assert.deepEqual(historyCalls, ['/scene/?date=2026-08-12', '/scene/?date=2026-08-11']);
+  assert.deepEqual(requests, [
+    '/api/daily-scene?date=2026-08-12',
+    '/api/daily-scene?date=2026-08-11'
+  ]);
+});
+
+test('detail navigation preserves the complete current scene when the next fetch fails', async () => {
+  const { root, elements } = clientRoot(async url => {
+    const date = new URL(url, 'https://uriosh.com').searchParams.get('date');
+    if (date === '2026-08-11') throw new Error('offline');
+    return Response.json(scenePayload(date));
+  });
+
+  await init(root);
+  const initialSrc = elements['[data-scene-full]'].src;
+  const initialTitle = elements['[data-scene-title]'].textContent;
+  const initialDownload = elements['[data-scene-download]'].href;
+  await elements['[data-scene-action="previous"]'].click();
+
+  assert.equal(elements['[data-scene-full]'].src, initialSrc);
+  assert.equal(elements['[data-scene-title]'].textContent, initialTitle);
+  assert.equal(elements['[data-scene-download]'].href, initialDownload);
+  assert.equal(elements['[data-scene-position]'].textContent, '2 / 5');
+  assert.match(elements['.scene-gallery-status'].textContent, /未能载入/);
+});
+
+test('detail navigation reuses a successfully decoded scene from its date cache', async () => {
+  const requests = [];
+  const { root, elements } = clientRoot(async url => {
+    requests.push(url);
+    const date = new URL(url, 'https://uriosh.com').searchParams.get('date');
+    return Response.json(scenePayload(date));
+  });
+
+  await init(root);
+  await elements['[data-scene-action="previous"]'].click();
+  await elements['[data-scene-action="next"]'].click();
+
+  assert.equal(elements['[data-scene-date]'].textContent, '2026-08-12');
+  assert.deepEqual(requests, [
+    '/api/daily-scene?date=2026-08-12',
+    '/api/daily-scene?date=2026-08-11'
+  ]);
 });

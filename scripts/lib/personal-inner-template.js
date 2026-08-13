@@ -146,6 +146,9 @@ function renderScene() {
     <div class="scene-gallery-eyebrow" data-scene-eyebrow><time data-scene-date></time><span>WIKIMEDIA COMMONS · PICTURE OF THE DAY</span></div>
     <figure class="scene-gallery-figure">
       <img data-scene-full src="/img/personal-desktop/today-scene.webp" alt="雾色山湖与松林" width="1600" height="1000">
+      <button class="scene-gallery-nav scene-gallery-previous" type="button" data-scene-action="previous" aria-label="上一张图片">${icon('caret-left')}</button>
+      <button class="scene-gallery-nav scene-gallery-next" type="button" data-scene-action="next" aria-label="下一张图片" disabled>${icon('caret-right')}</button>
+      <span class="scene-gallery-position" data-scene-position>1 / 5</span>
     </figure>
     <div class="scene-gallery-meta">
       <div class="scene-gallery-copy">

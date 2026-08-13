@@ -195,10 +195,14 @@ function renderHome(model) {
 
       <section class="today-scene desktop-object" aria-labelledby="today-label">
         <div class="scene-backdrop" aria-hidden="true"></div>
-        <div class="scene-frame">
-          <span class="scene-label" id="today-label">今日一景 · <time class="scene-date">08.12</time></span>
-          <img class="scene-image" data-scene-image src="${escapeHtml(safeUrl(scene.src))}" alt="${escapeHtml(scene.alt)}" width="800" height="470">
-          <a class="scene-detail-link" href="/scene/" aria-label="查看并下载高清图" title="查看并下载高清图">
+        <div class="scene-frame" aria-busy="true">
+          <span class="scene-label" id="today-label">今日一景 · <time class="scene-date" data-scene-date>08.12</time></span>
+          <a class="scene-image-link" data-scene-image-link href="/scene/" aria-label="查看今日一景详情"><img class="scene-image" data-scene-image src="${escapeHtml(safeUrl(scene.src))}" alt="${escapeHtml(scene.alt)}" width="800" height="470"></a>
+          <button class="scene-nav-button scene-nav-previous" type="button" data-scene-action="previous" aria-label="上一张图片">${icon('caret-left')}</button>
+          <button class="scene-nav-button scene-nav-next" type="button" data-scene-action="next" aria-label="下一张图片" disabled>${icon('caret-right')}</button>
+          <span class="scene-position" data-scene-position>1 / 5</span>
+          <span class="scene-status" data-scene-status role="status" aria-live="polite" hidden></span>
+          <a class="scene-detail-link" href="/scene/" data-scene-detail aria-label="查看并下载高清图" title="查看并下载高清图">
             ${icon('download-simple')}
             <span>高清查看</span>
           </a>

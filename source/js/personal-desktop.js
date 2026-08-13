@@ -53,22 +53,90 @@
 
   async function initScenes(scenes) {
     const image = document.querySelector('[data-scene-image]');
-    const detailLink = document.querySelector('.scene-detail-link');
+    const frame = document.querySelector('.scene-frame');
+    const detailLink = document.querySelector('[data-scene-detail]');
+    const imageLink = document.querySelector('[data-scene-image-link]');
+    const date = document.querySelector('[data-scene-date]');
+    const position = document.querySelector('[data-scene-position]');
+    const status = document.querySelector('[data-scene-status]');
+    const previous = document.querySelector('[data-scene-action="previous"]');
+    const next = document.querySelector('[data-scene-action="next"]');
     if (!image || !scenes.length) return;
-    const dateKey = core.formatDateKey(new Date(), 'Asia/Shanghai');
-    const localScene = core.sceneForDate(scenes, dateKey);
+    const dateKeys = core.recentDateKeys(new Date(), 5, 'Asia/Shanghai');
+    const navigator = core.createSceneNavigator(dateKeys, dateKeys[0]);
+    const cache = new Map();
+    let loading = false;
+    const localScene = core.sceneForDate(scenes, navigator.current());
     if (!localScene) return;
     image.src = localScene.src;
     image.alt = localScene.alt || '';
     image.removeAttribute('data-scene-source');
-    if (detailLink) detailLink.href = `/scene/?date=${encodeURIComponent(dateKey)}`;
-
-    const scene = await core.loadDailyScene(dateKey, fetch, () => new Image());
-    if (scene) {
+    const renderNavigation = () => {
+      if (position) position.textContent = `${navigator.position()} / ${dateKeys.length}`;
+      if (previous) previous.disabled = loading || !navigator.hasPrevious();
+      if (next) next.disabled = loading || !navigator.hasNext();
+    };
+    const renderScene = scene => {
       image.src = scene.previewUrl;
       image.alt = scene.title;
       image.dataset.sceneSource = scene.sourcePage;
-    }
+      if (date) date.textContent = scene.date.slice(5).replace('-', '.');
+      if (detailLink) detailLink.href = `/scene/?date=${encodeURIComponent(scene.date)}`;
+      if (imageLink) imageLink.href = `/scene/?date=${encodeURIComponent(scene.date)}`;
+      if (status) {
+        status.textContent = '';
+        status.hidden = true;
+      }
+      frame?.setAttribute('aria-busy', 'false');
+      renderNavigation();
+    };
+    const loadAndDecode = async dateKey => {
+      if (cache.has(dateKey)) return cache.get(dateKey);
+      const scene = await core.loadDailyScene(dateKey, fetch, () => new Image());
+      if (!scene) throw new Error('scene_load_failed');
+      cache.set(dateKey, scene);
+      return scene;
+    };
+    const loadCurrent = async () => {
+      loading = true;
+      frame?.setAttribute('aria-busy', 'true');
+      if (status) status.hidden = true;
+      renderNavigation();
+      try {
+        renderScene(await loadAndDecode(navigator.current()));
+        return true;
+      } catch (_error) {
+        if (status) {
+          status.textContent = '未能载入这一天的景象';
+          status.hidden = false;
+        }
+        frame?.setAttribute('aria-busy', 'false');
+        return false;
+      } finally {
+        loading = false;
+        renderNavigation();
+      }
+    };
+    const move = async direction => {
+      if (loading) return;
+      if (direction < 0) navigator.previous();
+      else navigator.next();
+      const loaded = await loadCurrent();
+      if (!loaded) {
+        if (direction < 0) navigator.next();
+        else navigator.previous();
+        renderNavigation();
+      }
+      return loaded;
+    };
+
+    if (detailLink) detailLink.href = `/scene/?date=${encodeURIComponent(navigator.current())}`;
+    if (imageLink) imageLink.href = `/scene/?date=${encodeURIComponent(navigator.current())}`;
+    if (date) date.textContent = navigator.current().slice(5).replace('-', '.');
+    renderNavigation();
+    previous?.addEventListener('click', () => move(-1));
+    next?.addEventListener('click', () => move(1));
+    await loadCurrent();
   }
 
   function initCalendarCard() {

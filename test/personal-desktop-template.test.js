@@ -179,3 +179,15 @@ test('renders a keyboard-accessible scene detail affordance', () => {
   assert.match(html, /class="scene-detail-link"[\s\S]*ph-download-simple/);
   assert.match(html, /class="scene-image"[^>]+data-scene-image/);
 });
+
+test('renders bounded five-day scene navigation and atomic scene fields', () => {
+  const html = renderHome(model);
+
+  assert.match(html, /data-scene-action="previous"[^>]+aria-label="上一张图片"/);
+  assert.match(html, /data-scene-action="next"[^>]+aria-label="下一张图片"/);
+  assert.match(html, /data-scene-position[^>]*>1 \/ 5</);
+  assert.match(html, /data-scene-date/);
+  assert.match(html, /data-scene-status[^>]+aria-live="polite"/);
+  assert.match(html, /class="scene-detail-link"[^>]+data-scene-detail/);
+  assert.match(html, /data-scene-image-link[^>]+aria-label="查看今日一景详情"[\s\S]*data-scene-image/);
+});

@@ -30,6 +30,36 @@
     return `${get('year')}-${get('month')}-${get('day')}`;
   }
 
+  function recentDateKeys(anchorDate, count, timeZone) {
+    const length = Number.isInteger(count) && count > 0 ? count : 0;
+    if (length === 0) return [];
+    const anchorKey = formatDateKey(anchorDate instanceof Date ? anchorDate : new Date(anchorDate), timeZone);
+    const [year, month, day] = anchorKey.split('-').map(Number);
+    return Array.from({ length }, (_value, index) => {
+      const date = new Date(Date.UTC(year, month - 1, day - index));
+      return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}-${String(date.getUTCDate()).padStart(2, '0')}`;
+    });
+  }
+
+  function createSceneNavigator(dateKeys, initialDate) {
+    const dates = Array.isArray(dateKeys) ? [...new Set(dateKeys.filter(isValidDateKey))] : [];
+    let index = Math.max(0, dates.indexOf(initialDate));
+    return {
+      current: () => dates[index],
+      position: () => dates.length ? index + 1 : 0,
+      previous() {
+        if (index < dates.length - 1) index += 1;
+        return dates[index];
+      },
+      next() {
+        if (index > 0) index -= 1;
+        return dates[index];
+      },
+      hasPrevious: () => index < dates.length - 1,
+      hasNext: () => index > 0
+    };
+  }
+
   function isValidDateKey(value) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(String(value || ''))) return false;
     const [year, month, day] = value.split('-').map(Number);
@@ -195,6 +225,8 @@
     nextSceneIndex,
     sceneForDate,
     formatDateKey,
+    recentDateKeys,
+    createSceneNavigator,
     normalizeDailyScenePayload,
     loadDailyScene,
     chooseRandomPath,

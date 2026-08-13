@@ -131,8 +131,13 @@ html[data-personal-inner] button, html[data-personal-inner] input { font: inheri
 .scene-gallery-status { padding: 18px 28px 14px; color: var(--pi-muted); font-size: .68rem; font-weight: 670; letter-spacing: .13em; text-transform: uppercase; }
 .scene-gallery-eyebrow { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 0 28px 14px; color: var(--pi-sage-strong); font-size: .68rem; font-weight: 670; letter-spacing: .1em; }
 .scene-gallery-eyebrow span { color: var(--pi-muted); letter-spacing: .13em; }
-.scene-gallery-figure { display: grid; place-items: center; aspect-ratio: 8 / 5; margin: 0 18px; overflow: hidden; border-radius: 28px 36px 30px 34px; background: color-mix(in srgb, var(--pi-text) 88%, var(--pi-solid)); }
+.scene-gallery-figure { position: relative; display: grid; place-items: center; aspect-ratio: 8 / 5; margin: 0 18px; overflow: hidden; border-radius: 28px 36px 30px 34px; background: color-mix(in srgb, var(--pi-text) 88%, var(--pi-solid)); }
 .scene-gallery-figure img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.scene-gallery-nav { position: absolute; top: 50%; display: inline-grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--pi-line); border-radius: 50%; color: var(--pi-text); background: var(--pi-surface); box-shadow: var(--pi-shadow); transform: translateY(-50%); }
+.scene-gallery-nav:disabled { opacity: .42; cursor: not-allowed; }
+.scene-gallery-previous { left: 18px; }
+.scene-gallery-next { right: 18px; }
+.scene-gallery-position { position: absolute; left: 22px; bottom: 18px; padding: 7px 10px; border-radius: 999px; color: var(--pi-solid); background: color-mix(in srgb, var(--pi-text) 62%, transparent); font-size: .74rem; font-weight: 700; backdrop-filter: blur(8px); }
 .scene-gallery-meta { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 28px; padding: 30px 32px 34px; }
 .scene-gallery-copy h2 { margin: 0 0 10px; font-size: clamp(1.45rem, 3vw, 2.35rem); letter-spacing: -.035em; }
 .scene-gallery-copy > p { max-width: 680px; margin: 0; color: var(--pi-muted); line-height: 1.75; }

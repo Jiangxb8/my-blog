@@ -16,6 +16,8 @@ const {
   resolveTheme,
   filterSearchEntries,
   formatDateKey,
+  recentDateKeys,
+  createSceneNavigator,
   normalizeDailyScenePayload,
   loadDailyScene
 } = require('../source/js/personal-desktop-core');
@@ -126,6 +128,31 @@ test('search filters title and plain-text content case-insensitively', () => {
 
 test('formats a stable Beijing date key across UTC day boundaries', () => {
   assert.equal(formatDateKey(new Date('2026-08-11T16:30:00Z'), 'Asia/Shanghai'), '2026-08-12');
+});
+
+test('builds today plus four prior Beijing date keys', () => {
+  assert.deepEqual(recentDateKeys(new Date('2026-08-13T03:00:00Z'), 5, 'Asia/Shanghai'), [
+    '2026-08-13',
+    '2026-08-12',
+    '2026-08-11',
+    '2026-08-10',
+    '2026-08-09'
+  ]);
+});
+
+test('scene navigation is bounded and reports a one-based position', () => {
+  const navigator = createSceneNavigator(['2026-08-13', '2026-08-12'], '2026-08-13');
+
+  assert.equal(navigator.current(), '2026-08-13');
+  assert.equal(navigator.position(), 1);
+  assert.equal(navigator.hasNext(), false);
+  assert.equal(navigator.hasPrevious(), true);
+  assert.equal(navigator.previous(), '2026-08-12');
+  assert.equal(navigator.previous(), '2026-08-12');
+  assert.equal(navigator.position(), 2);
+  assert.equal(navigator.hasPrevious(), false);
+  assert.equal(navigator.hasNext(), true);
+  assert.equal(navigator.next(), '2026-08-13');
 });
 
 test('accepts only complete daily scene payloads', () => {
