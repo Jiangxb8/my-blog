@@ -8,7 +8,7 @@ DONE
 
 - Built the generated site and ran a temporary Functions-capable preview that served `public/` unchanged and delegated the real music, scene, exchange, and stats Function modules. No production dependency or preview file was added to the repository.
 - Used only the Codex in-app Browser for application interaction, visible DOM, computed geometry, screenshots, console inspection, file chooser input, and responsive QA.
-- Completed the required music, five-day scene, local conversion, leap/date, exchange, dark/focus/reduced-motion, overflow, and dock-clearance journeys at desktop and exact mobile viewport overrides.
+- Completed the browser-observable music, five-day scene, local conversion, leap/date, exchange, dark/focus/reduced-motion, overflow, and dock-clearance journeys at desktop and exact mobile contexts. Object-URL revocation and deterministic cached-pair exchange failure clearing are explicitly test-only evidence, not claimed as browser-observed.
 - Produced seven required RGB PNG evidence artifacts, including two readable equal-panel source/implementation comparisons, and inspected both comparisons at original detail.
 
 ## P1 fix and TDD evidence
@@ -50,6 +50,15 @@ The first task review rejected the saved QA evidence and found a second real P1:
 - Scene: `1 / 5` and `5 / 5` endpoints and dated detail/download alignment passed. Network-unavailable Commons states remained complete truthful local fallbacks. P3-only containment bars for unusual ratios remain documented.
 - Tools: PNG → WebP succeeded locally with a blob URL and `.webp` download; leaving the tool cleared the href; >20 MB and PDF were rejected. Leap difference/add/subtract passed. Browser-observed currency states include a dated CNY → USD result, local same-currency 1:1, and negative-input rejection. Forced upstream stale-result clearing remains production-client test evidence only because browser HTTP caching prevented deterministic re-failure.
 - Visual/accessibility: no desktop/mobile horizontal overflow; source hierarchy, soft glass/sage tokens, organic shapes, horizontal media pair, unequal lower row, mobile sequence, focus outline, dark theme, reduced motion, and fixed-dock clearance passed. Final fresh browser console had no warnings/errors.
+
+## Review fix round 2
+
+- The first fix diff accidentally created a two-row `199.5px` desktop Dock. Root cause: six direct Grid children but five declared columns. At `>=1280px` the Dock now declares six columns, has explicit `112px` height, keeps source tabs on one line, caps the queue at `82px`, and keeps the existing `156px + safe-area` reservation.
+- TDD: the new six-column/112px CSS contract failed before the change (`37/38`) and passed afterward (`38/38`); full suite remained `139/139` and build succeeded.
+- Live 1487×1058 iframe measurement: Dock `{x:20,y:928,width:1432,height:112}`, page-end moments bottom `669.3`, overlap `0`; reservation exceeds Dock + 18px offset by 26px. Queue remained scrollable (`82/3659` client/scroll height); source and transport regions were each 44px tall.
+- `media-tools-tools-desktop.png` was regenerated from an actual 1487×1058 same-origin desktop context and encoded as a true 1487×1058 PNG.
+- `media-tools-source-vs-mobile.png` was rebuilt as a documented stacked derivation because the locked source has no native mobile state: corresponding scene/identity, an enlarged identity typography focus, and Dock appear at readable scale and in the right implementation's visible order.
+- Desktop/mobile music evidence was split into auditable rows in `design-qa.md`: exact component rectangles, one-audio count, source/title/status, queue reachability, cross-page state, and overflow are now recorded separately. Object-URL revocation and currency stale-result clearing remain honestly labeled as production-client test evidence where the Browser sandbox/cache prevented direct proof.
 
 ## Evidence files
 
