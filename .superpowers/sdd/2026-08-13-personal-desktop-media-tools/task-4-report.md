@@ -85,3 +85,53 @@ One intermediate run passed `32/33`: the production portal was correct, but the 
 
 - Implementation commit: `2945896` (`feat: add local personal tools`).
 - Report commit: this report will be committed separately so the implementation hash remains exact.
+
+## Review fix round 1 — keyboard-operable tool tabs
+
+### Finding addressed
+
+The task reviewer found that the picker used `role="tablist"` with roving `tabindex`, but only click listeners existed. A keyboard-only user could focus the selected tab but could not reach the two inactive tabs.
+
+### Change
+
+- Added the standard automatic-activation tab keyboard pattern in `source/js/personal-tools.js`.
+- `ArrowLeft` and `ArrowRight` move with wraparound; `Home` selects the first tab; `End` selects the last tab.
+- Each keyboard move calls the existing `selectTool` path, then focuses the destination. This keeps focus, roving `tabindex`, `aria-selected`, panel visibility, query `replaceState`, and conversion-output cleanup synchronized.
+- Added a production-client regression that starts from the restored `date` query, exercises forward navigation, forward and backward wrapping, Home, and End, and verifies focus, ARIA state, panel visibility, and query history.
+
+### TDD evidence
+
+RED command:
+
+```text
+node --test test/personal-tools-client.test.js
+```
+
+Pre-fix result: exit `1`; `5/6` passed and the new keyboard test failed because ArrowRight left the destination tab's focus count at `0` instead of `1`.
+
+GREEN command:
+
+```text
+node --test test/personal-tools-client.test.js
+```
+
+Post-fix result: exit `0`; `6/6` passed, `0` failed.
+
+### Final verification after fix
+
+- Focused Task 4 suite: `35/35` passed, `0` failed.
+- Full `npm test`: `122/122` passed, `0` failed.
+- `npm run build`: exit `0`; regenerated only `js/personal-tools.js`. Existing unrelated Hexo missing-layout warnings remained.
+- `git diff --check`: exit `0`, no output.
+- Static scan found no `fetch`, XHR, beacon, WebSocket, or FormData path in `source/js/personal-tools.js`.
+- `_config.butterfly.yml` status remained clean.
+
+### Fix files
+
+- `source/js/personal-tools.js`
+- `test/personal-tools-client.test.js`
+- `.superpowers/sdd/2026-08-13-personal-desktop-media-tools/task-4-report.md`
+
+### Fix commit
+
+- Pending at report update; the final response records the exact hash.

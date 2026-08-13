@@ -62,6 +62,21 @@
       return active;
     }
 
+    function onToolKeydown(event) {
+      const currentIndex = selectors.indexOf(event.currentTarget);
+      if (currentIndex < 0) return;
+      let nextIndex;
+      if (event.key === 'ArrowRight') nextIndex = (currentIndex + 1) % selectors.length;
+      else if (event.key === 'ArrowLeft') nextIndex = (currentIndex - 1 + selectors.length) % selectors.length;
+      else if (event.key === 'Home') nextIndex = 0;
+      else if (event.key === 'End') nextIndex = selectors.length - 1;
+      else return;
+      event.preventDefault();
+      const next = selectors[nextIndex];
+      selectTool(next.dataset.toolSelect);
+      next.focus();
+    }
+
     function updateQualityVisibility() {
       if (qualityField) qualityField.hidden = formatInput?.value === 'image/png';
     }
@@ -139,7 +154,10 @@
       initialized = true;
       const initial = new root.URL(root.location.href).searchParams.get('tool');
       selectTool(initial, false);
-      selectors.forEach(button => button.addEventListener('click', () => selectTool(button.dataset.toolSelect)));
+      selectors.forEach(button => {
+        button.addEventListener('click', () => selectTool(button.dataset.toolSelect));
+        button.addEventListener('keydown', onToolKeydown);
+      });
       formatInput?.addEventListener('change', updateQualityVisibility);
       convertButton?.addEventListener('click', convertImage);
       download?.addEventListener('click', () => root.setTimeout(clearOutput, 0));

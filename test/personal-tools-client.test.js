@@ -26,6 +26,8 @@ function element(initial = {}) {
     addEventListener(type, listener) { listeners.set(type, listener); },
     dispatch(type, detail = {}) { return listeners.get(type)?.({ preventDefault() {}, currentTarget: this, target: this, ...detail }); },
     click() { return this.dispatch('click'); },
+    focus() { this.focusCount += 1; },
+    focusCount: 0,
     attributes
   };
 }
@@ -97,6 +99,35 @@ test('restores query selection and replaces the URL when tools change', () => {
   harness.picker[2].click();
   assert.equal(harness.panels[2].hidden, false);
   assert.match(harness.calls.replacements.at(-1), /\/tools\/\?tool=currency$/);
+});
+
+test('moves focus and selection through the tool tablist with standard keyboard keys', () => {
+  const harness = toolsHarness({ query: '?tool=date' });
+
+  harness.picker[1].dispatch('keydown', { key: 'ArrowRight' });
+  assert.equal(harness.picker[2].focusCount, 1);
+  assert.equal(harness.picker[2].attributes.get('aria-selected'), 'true');
+  assert.equal(harness.picker[2].attributes.get('tabindex'), '0');
+  assert.equal(harness.picker[1].attributes.get('tabindex'), '-1');
+  assert.equal(harness.panels[2].hidden, false);
+  assert.match(harness.calls.replacements.at(-1), /\/tools\/\?tool=currency$/);
+
+  harness.picker[2].dispatch('keydown', { key: 'ArrowRight' });
+  assert.equal(harness.picker[0].focusCount, 1);
+  assert.equal(harness.panels[0].hidden, false);
+  assert.match(harness.calls.replacements.at(-1), /\/tools\/\?tool=convert$/);
+
+  harness.picker[0].dispatch('keydown', { key: 'ArrowLeft' });
+  assert.equal(harness.picker[2].focusCount, 2);
+  assert.equal(harness.panels[2].hidden, false);
+
+  harness.picker[2].dispatch('keydown', { key: 'Home' });
+  assert.equal(harness.picker[0].focusCount, 2);
+  assert.equal(harness.panels[0].hidden, false);
+
+  harness.picker[0].dispatch('keydown', { key: 'End' });
+  assert.equal(harness.picker[2].focusCount, 3);
+  assert.equal(harness.panels[2].hidden, false);
 });
 
 test('converts a validated image with bitmap and canvas without upload', async () => {
