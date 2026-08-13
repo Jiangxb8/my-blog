@@ -155,7 +155,7 @@ html[data-personal-inner] button, html[data-personal-inner] input { font: inheri
 .scene-gallery-actions a:hover, .scene-gallery-actions a:focus-visible { transform: translateY(-2px); box-shadow: 0 12px 26px var(--pi-sage-soft); }
 
 .inner-footer { display: flex; justify-content: space-between; width: min(1100px, calc(100% - 36px)); margin: 0 auto; padding: 24px 0 36px; border-top: 1px solid rgba(86,108,96,.13); color: var(--pi-muted); font-size: .78rem; }
-.inner-search { width: min(580px, calc(100% - 28px)); padding: 0; border: 1px solid var(--pi-line); border-radius: 28px; color: var(--pi-text); background: var(--pi-solid); box-shadow: var(--pi-shadow); }
+.inner-search { width: min(580px, calc(100vw - 24px)); max-width: calc(100vw - 24px); padding: 0; border: 1px solid var(--pi-line); border-radius: 28px; color: var(--pi-text); background: var(--pi-solid); box-shadow: var(--pi-shadow); }
 .inner-search::backdrop { background: rgba(34,47,43,.22); backdrop-filter: blur(10px); }
 .inner-search form { padding: 26px; }
 .inner-search header { display: flex; align-items: center; justify-content: space-between; }

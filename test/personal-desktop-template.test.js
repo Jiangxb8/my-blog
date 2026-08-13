@@ -199,3 +199,30 @@ test('renders the confirmed circular tools portal as one link with three labels'
   assert.equal((html.match(/class="tools-portal desktop-object"/g) || []).length, 1);
   assert.doesNotMatch(portal, /<form/);
 });
+
+test('renders the confirmed upper pair and lower row in semantic order', () => {
+  const html = renderHome(model);
+  const main = html.slice(html.indexOf('<main'), html.indexOf('</main>'));
+
+  const scene = main.indexOf('today-scene');
+  const identity = main.indexOf('identity-object');
+  const latest = main.indexOf('latest-article');
+  const projects = main.indexOf('项目与实验');
+  const tools = main.indexOf('tools-portal');
+  const calendar = main.indexOf('CALENDAR');
+  const moments = main.indexOf('查看片刻');
+  const media = main.indexOf('music-wander-pair');
+
+  assert.ok(scene < identity && identity < latest && latest < projects);
+  assert.ok(projects < tools && tools < calendar && calendar < moments && moments < media);
+  assert.ok(main.indexOf('data-music-summary', media) < main.indexOf('随机漫游', media));
+});
+
+test('all persistent scene and music controls expose labels and 44px styling hooks', () => {
+  const html = renderHome(model);
+
+  for (const label of ['上一首', '播放音乐', '下一首', '上一张图片', '下一张图片', '查看并下载高清图']) {
+    assert.match(html, new RegExp(`aria-label="${label}`));
+  }
+  assert.equal((html.match(/class="music-control-target"/g) || []).length, 6);
+});

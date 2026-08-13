@@ -216,16 +216,6 @@ function renderHome(model) {
         </div>
       </section>
 
-      <div class="music-wander-pair">
-        ${renderMusicSummary(model.music)}
-        <section class="wander-object desktop-object">
-          <span class="wander-label">随机漫游</span>
-          <button class="wander-button" type="button"${articlePaths.length ? '' : ' disabled'} aria-label="随机阅读一篇文章">
-            <img src="/img/personal-desktop/compass.webp" alt="" width="220" height="220" loading="lazy">
-          </button>
-        </section>
-      </div>
-
       <section class="identity-object desktop-object" aria-labelledby="identity-heading">
         <a class="identity-link" href="${escapeHtml(safeUrl(routes.about))}" aria-label="了解 Uriosh">
           <span class="identity-avatar-frame"><img class="identity-avatar" src="/img/personal-desktop/avatar-uriosh.webp" alt="" width="180" height="180"></span>
@@ -238,6 +228,15 @@ function renderHome(model) {
       ${renderToolsPortal(routes)}
       ${renderCalendar()}
       ${renderMoments(moments, routes)}
+      <div class="music-wander-pair">
+        ${renderMusicSummary(model.music)}
+        <section class="wander-object desktop-object">
+          <span class="wander-label">随机漫游</span>
+          <button class="wander-button" type="button"${articlePaths.length ? '' : ' disabled'} aria-label="随机阅读一篇文章">
+            <img src="/img/personal-desktop/compass.webp" alt="" width="220" height="220" loading="lazy">
+          </button>
+        </section>
+      </div>
     </main>
   </div>
 

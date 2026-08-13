@@ -1,6 +1,8 @@
 .tools-workspace {
+  width: 100%;
   max-width: 980px;
   margin: 0 auto;
+  min-width: 0;
 }
 
 .tools-picker {
@@ -86,6 +88,7 @@
 [data-currency-form] button:disabled { cursor: not-allowed; opacity: .5; }
 
 @media (max-width: 700px) {
+  .tools-workspace { max-width: calc(100vw - 28px); }
   .tools-picker { grid-template-columns: 1fr; }
   .tools-picker button { justify-content: flex-start; }
   .tools-surface { min-height: 0; padding: 24px 20px; border-radius: 30px; }

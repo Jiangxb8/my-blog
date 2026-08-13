@@ -81,6 +81,19 @@ html[data-personal-desktop] body {
   transition: filter .28s ease, opacity .28s ease;
 }
 
+.ambient-light::after {
+  content: '';
+  position: absolute;
+  top: -5%;
+  right: -3%;
+  width: min(34vw, 520px);
+  aspect-ratio: 1;
+  background: url('/img/personal-desktop/project-botanical.webp') center / cover no-repeat;
+  opacity: .08;
+  pointer-events: none;
+  transform: rotate(18deg);
+}
+
 html[data-personal-desktop][data-theme='dark'] .ambient-light {
   opacity: .17;
   filter: brightness(.44) saturate(.68) hue-rotate(22deg);
@@ -369,11 +382,15 @@ button.stat-item {
 .today-scene:hover,
 .today-scene:focus-within,
 .latest-article:hover,
+.latest-article:focus-within,
 .projects-card:hover,
+.projects-card:focus-within,
 .tools-portal:hover,
 .tools-portal:focus-visible,
 .calendar-card:hover,
-.moments-object:hover {
+.calendar-card:focus-within,
+.moments-object:hover,
+.moments-object:focus-visible {
   transform: translateY(-4px) scale(1.006);
 }
 
@@ -677,7 +694,7 @@ html[data-personal-desktop][data-theme='dark'] .object-label {
 
 .identity-link:hover,
 .identity-link:focus-visible {
-  transform: translateY(-5px);
+  transform: translateY(-4px);
 }
 
 .identity-link:hover .identity-note,
@@ -989,10 +1006,12 @@ html[data-personal-desktop][data-theme='dark'] .wander-button img {
 }
 
 .calendar-control:hover,
-.calendar-today:hover {
+.calendar-control:focus-visible,
+.calendar-today:hover,
+.calendar-today:focus-visible {
   color: var(--pd-sage-strong);
   background: var(--pd-sage-soft);
-  transform: translateY(-1px);
+  transform: translateY(-2px);
 }
 
 .calendar-kicker {
@@ -1209,6 +1228,24 @@ html[data-personal-desktop][data-theme='dark'] .wander-button img {
   outline-offset: 4px;
 }
 
+@media (min-width: 1280px) {
+  .desktop-canvas {
+    grid-template-areas:
+      "scene scene media media"
+      "identity identity latest latest"
+      "projects tools calendar moments";
+  }
+
+  .today-scene { grid-area: scene; }
+  .music-wander-pair { grid-area: media; }
+  .identity-object { grid-area: identity; }
+  .latest-article { grid-area: latest; }
+  .projects-card { grid-area: projects; }
+  .tools-portal { grid-area: tools; }
+  .calendar-card { grid-area: calendar; }
+  .moments-object { grid-area: moments; }
+}
+
 @media (max-width: 1279px) {
   .personal-desktop {
     display: block;
@@ -1390,12 +1427,11 @@ html[data-personal-desktop][data-theme='dark'] .wander-button img {
   .today-scene { order: 1; }
   .identity-object { order: 2; }
   .latest-article { order: 3; }
-  .music-wander-pair { order: 4; }
-  .wander-object { order: 5; }
-  .projects-card { order: 6; }
-  .tools-portal { order: 7; }
-  .calendar-card { order: 8; }
-  .moments-object { order: 9; }
+  .projects-card { order: 4; }
+  .tools-portal { order: 5; }
+  .calendar-card { order: 6; }
+  .moments-object { order: 7; }
+  .music-wander-pair { display: none; }
 
   .scene-download-link {
     opacity: .76;
@@ -1494,30 +1530,9 @@ html[data-personal-desktop][data-theme='dark'] .wander-button img {
     grid-template-columns: repeat(2, 108px);
   }
 
-  .wander-object {
-    width: 145px;
-    height: 150px;
-    margin: 0 auto;
-  }
-
-  .wander-button,
-  .wander-button img {
-    width: 120px;
-    height: 120px;
-  }
-
   .moments-object {
     width: 220px;
     margin: 0 auto;
-  }
-
-  .music-wander-pair {
-    grid-template-columns: minmax(0, 1fr) 108px;
-    width: 100%;
-  }
-
-  .music-wander-pair .wander-object {
-    width: 108px;
   }
 
   .calendar-card {

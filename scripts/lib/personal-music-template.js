@@ -29,9 +29,9 @@ function dataForHtml(value) {
 
 function renderMusicControls(className = '') {
   return `<div class="${className}" aria-label="音乐播放控制">
-    <button type="button" data-music-action="previous" aria-label="上一首">${icon('skip-back')}</button>
-    <button type="button" data-music-action="toggle" aria-label="播放音乐">${icon('play')}</button>
-    <button type="button" data-music-action="next" aria-label="下一首">${icon('skip-forward')}</button>
+    <button class="music-control-target" type="button" data-music-action="previous" aria-label="上一首">${icon('skip-back')}</button>
+    <button class="music-control-target" type="button" data-music-action="toggle" aria-label="播放音乐">${icon('play')}</button>
+    <button class="music-control-target" type="button" data-music-action="next" aria-label="下一首">${icon('skip-forward')}</button>
   </div>`;
 }
 
