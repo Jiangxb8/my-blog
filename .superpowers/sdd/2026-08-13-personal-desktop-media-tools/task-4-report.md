@@ -134,4 +134,4 @@ Post-fix result: exit `0`; `6/6` passed, `0` failed.
 
 ### Fix commit
 
-- Pending at report update; the final response records the exact hash.
+- `ad6e76b` (`fix: support keyboard tool selection`).
