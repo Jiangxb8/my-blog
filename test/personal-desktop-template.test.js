@@ -87,6 +87,8 @@ test('pairs the homepage music summary with random walk and exposes dock restore
   assert.match(html, /class="music-wander-pair"[\s\S]*data-music-summary[\s\S]*wander-object/);
   assert.match(html, /data-music-action="restore"/);
   assert.match(html, />QQ音乐<[\s\S]*>可播放精选<[\s\S]*>轻音乐</);
+  assert.match(html, /role="tab"[^>]+aria-selected="true"/);
+  assert.match(html, /role="tabpanel"/);
 });
 
 test('renders accessible previous, play and next music controls', () => {

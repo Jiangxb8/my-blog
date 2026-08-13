@@ -12,6 +12,33 @@
     try { return JSON.parse(value); } catch (_error) { return fallback; }
   }
 
+  function isHttpsUrl(value) {
+    try { return new URL(String(value || '')).protocol === 'https:'; } catch (_error) { return false; }
+  }
+
+  function normalizeStoredTrack(value) {
+    const track = value?.version === 1 ? value.track : null;
+    const id = String(track?.id || '').trim();
+    const title = String(track?.title || '').trim();
+    const artist = String(track?.artist || '').trim();
+    const url = String(track?.url || '').trim();
+    const cover = String(track?.cover || '').trim();
+    const mime = String(track?.mime || '').trim();
+    const sourceUrl = String(track?.sourceUrl || '').trim();
+    const licenseName = String(track?.licenseName || '').trim();
+    const safeCover = !cover || cover.startsWith('/img/') || isHttpsUrl(cover);
+    const safeMime = !mime || /^audio\/[a-z0-9!#$&^_.+-]+$/i.test(mime);
+    if (!id || !title || !artist || !isHttpsUrl(url) || !safeCover || !safeMime) return null;
+    if (sourceUrl && !isHttpsUrl(sourceUrl)) return null;
+    return { id, title, artist, url, cover, mime, sourceUrl, licenseName };
+  }
+
+  function readHistory(storage) {
+    const value = parseJson(storage?.getItem(HISTORY_KEY) || '[]', []);
+    if (!Array.isArray(value)) return [];
+    return value.map(normalizeStoredTrack).filter(Boolean);
+  }
+
   function createMusicController(root, options = {}) {
     const document = root?.document;
     const core = root?.PersonalMusicCore;
@@ -28,7 +55,8 @@
     const actionButtons = [...(document?.querySelectorAll('[data-music-action]') || [])];
     const status = dock?.querySelector('[data-music-status]');
     const queueStatus = dock?.querySelector('[data-music-queue-status]');
-    const trackRows = [...(dock?.querySelectorAll('[data-music-track-id]') || [])];
+    const queuePanel = dock?.querySelector('[data-music-queue]');
+    const queueList = dock?.querySelector('[data-music-queue] ul');
     const fallbackCover = coverNodes[0]?.getAttribute('src') || '/img/personal-desktop/music-live.jpg';
     const fetcher = options.fetch || root?.fetch?.bind(root);
     let state = core?.normalizeMusicState({}, sourceLengths()) || {};
@@ -36,6 +64,7 @@
     let initialized = false;
     let destroyed = false;
     let loadingSource = null;
+    let playlistController = null;
     let volumeBeforeMute = 1;
 
     function sourceLengths() {
@@ -48,6 +77,7 @@
     function currentUnavailable() { return unavailableBySource.get(state.sourceId) || new Set(); }
 
     function writeStorage(key, value) {
+      if (destroyed) return;
       try { storage?.setItem(key, JSON.stringify(value)); } catch (_error) { /* Storage can be unavailable. */ }
     }
 
@@ -57,11 +87,13 @@
     }
 
     function setStatus(message) {
+      if (destroyed) return;
       if (status) status.textContent = message;
       if (queueStatus) queueStatus.textContent = message;
     }
 
     function setPlaying(playing) {
+      if (destroyed) return;
       dock?.classList.toggle('is-playing', playing);
       for (const button of actionButtons.filter(node => node.dataset?.musicAction === 'toggle')) {
         button.setAttribute('aria-label', playing ? '暂停音乐' : '播放音乐');
@@ -71,14 +103,21 @@
     }
 
     function renderState() {
+      if (destroyed) return;
       const track = currentTrack();
       titleNodes.forEach(node => { node.textContent = track?.title || '等待选择'; });
       artistNodes.forEach(node => { node.textContent = track?.artist || '—'; });
       coverNodes.forEach(node => { node.src = track?.cover || fallbackCover; });
-      sourceButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.musicSource === state.sourceId)));
+      sourceButtons.forEach(button => {
+        const selected = button.dataset.musicSource === state.sourceId;
+        button.setAttribute('aria-selected', String(selected));
+        button.setAttribute('tabindex', selected ? '0' : '-1');
+        if (selected) queuePanel?.setAttribute('aria-labelledby', button.getAttribute('id'));
+      });
       dock?.classList.toggle('is-minimized', state.minimized);
       dock?.classList.toggle('is-closed', state.closed);
       document?.documentElement?.classList?.toggle('music-dock-closed', state.closed);
+      document?.documentElement?.classList?.toggle('music-dock-minimized', state.minimized);
       if (audio) {
         audio.volume = state.volume;
         audio.muted = state.volume === 0;
@@ -86,19 +125,53 @@
     }
 
     function recordPlayable(track) {
-      if (!track?.id) return;
-      const history = parseJson(storage?.getItem(HISTORY_KEY) || '[]', []);
-      const ids = [track.id, ...history.filter(id => id !== track.id)].slice(0, 50);
-      writeStorage(HISTORY_KEY, ids);
-      rebuildHistory(ids);
+      if (destroyed || !track?.id) return;
+      const normalized = normalizeStoredTrack({ version: 1, track });
+      if (!normalized) return;
+      const history = readHistory(storage);
+      const tracks = [normalized, ...history.filter(item => item.id !== normalized.id)].slice(0, 50);
+      writeStorage(HISTORY_KEY, tracks.map(item => ({ version: 1, track: item })));
+      rebuildHistory(tracks);
     }
 
-    function rebuildHistory(ids) {
+    function rebuildHistory(tracks = readHistory(storage)) {
       const historySource = sourceById.get('playable');
-      if (!historySource) return;
-      const allTracks = [...sourceById.values()].filter(source => source.id !== 'playable').flatMap(source => source.tracks);
-      const byId = new Map(allTracks.map(track => [track.id, track]));
-      historySource.tracks = ids.map(id => byId.get(id)).filter(Boolean);
+      if (!historySource || destroyed) return;
+      historySource.tracks = tracks;
+    }
+
+    function appendText(parent, tagName, text) {
+      const node = document.createElement(tagName);
+      node.textContent = text;
+      parent.append(node);
+      return node;
+    }
+
+    function renderQueue() {
+      if (!queueList || destroyed) return;
+      const unavailable = currentUnavailable();
+      const rows = currentTracks().map((track, index) => {
+        const row = document.createElement('li');
+        row.dataset.musicTrackId = track.id;
+        row.dataset.musicTrackIndex = String(index);
+        row.classList.toggle('is-unavailable', unavailable.has(index));
+        const copy = document.createElement('span');
+        appendText(copy, 'strong', track.title);
+        appendText(copy, 'small', track.artist);
+        row.append(copy);
+        const attribution = document.createElement('span');
+        attribution.classList.toggle('music-track-attribution', true);
+        if (track.sourceUrl) {
+          const link = appendText(attribution, 'a', '来源');
+          link.setAttribute('href', track.sourceUrl);
+          link.setAttribute('target', '_blank');
+          link.setAttribute('rel', 'noopener noreferrer');
+        }
+        if (track.licenseName) appendText(attribution, 'span', track.licenseName);
+        row.append(attribution);
+        return row;
+      });
+      queueList.replaceChildren(...rows);
     }
 
     function compatibilityFailure(track) {
@@ -109,19 +182,23 @@
     }
 
     function markUnavailable(track, reason) {
-      const row = trackRows.find(node => node.dataset?.musicTrackId === track?.id);
+      const row = [...(queueList?.children || [])].find(node => node.dataset?.musicTrackId === track?.id);
       row?.classList.toggle('is-unavailable', true);
       row?.setAttribute('aria-label', `${track?.title || '当前曲目'} · ${reason}`);
     }
 
     function assignTrack() {
+      if (destroyed) return false;
       const track = currentTrack();
       if (!audio || !track) {
         if (audio) audio.removeAttribute('src');
         renderState();
+        renderQueue();
+        setStatus('当前歌单暂无可播放曲目');
         return false;
       }
       renderState();
+      renderQueue();
       if (track.mime && !audio.canPlayType(track.mime)) {
         audio.removeAttribute('src');
         audio.src = '';
@@ -142,33 +219,42 @@
     }
 
     async function loadQqSource(source) {
+      if (destroyed) return [];
       if (source.tracks.length) return source.tracks;
       if (!loadingSource) {
         setStatus('歌单加载中');
         const endpoint = `/api/music/playlist?source=qq&id=${encodeURIComponent(source.playlistId)}`;
-        loadingSource = fetcher(endpoint, { headers: { accept: 'application/json' } })
+        playlistController = new AbortController();
+        loadingSource = fetcher(endpoint, { headers: { accept: 'application/json' }, signal: playlistController.signal })
           .then(async response => {
+            if (destroyed) return [];
             if (!response.ok) throw new Error('playlist unavailable');
             const payload = await response.json();
+            if (destroyed) return [];
             if (payload?.sourceId !== 'qq' || !Array.isArray(payload.tracks) || !payload.tracks.length) throw new Error('playlist unavailable');
             source.tracks = payload.tracks;
-            rebuildHistory(parseJson(storage?.getItem(HISTORY_KEY) || '[]', []));
             return source.tracks;
           })
-          .finally(() => { loadingSource = null; });
+          .finally(() => {
+            loadingSource = null;
+            playlistController = null;
+          });
       }
       return loadingSource;
     }
 
     async function ensureSource(source) {
+      if (destroyed) return [];
       if (source?.kind === 'qq') await loadQqSource(source);
-      if (source?.kind === 'history') rebuildHistory(parseJson(storage?.getItem(HISTORY_KEY) || '[]', []));
+      if (source?.kind === 'history') rebuildHistory();
       return source?.tracks || [];
     }
 
     async function selectSource(id) {
+      if (destroyed) return false;
       const source = sourceById.get(id);
       if (!source) return false;
+      state.wantsPlayback = false;
       if (audio && !audio.paused) audio.pause();
       state.sourceId = id;
       state.trackIndex = 0;
@@ -176,17 +262,20 @@
       try {
         await ensureSource(source);
       } catch (_error) {
+        if (destroyed) return false;
         setStatus('歌单暂时无法加载，请稍后重试');
         persist();
         renderState();
         return false;
       }
+      if (destroyed) return false;
       state = core.normalizeMusicState(state, sourceLengths());
       assignTrack();
       return true;
     }
 
     function selectTrack(index) {
+      if (destroyed) return false;
       const tracks = currentTracks();
       if (!tracks.length || !Number.isInteger(index)) return false;
       if (audio && !audio.paused) audio.pause();
@@ -196,6 +285,7 @@
     }
 
     async function play() {
+      if (destroyed) return false;
       state.wantsPlayback = true;
       persist();
       if (!currentTrack() && !(await selectSource(state.sourceId))) return false;
@@ -203,6 +293,7 @@
       setStatus('连接音源中');
       try {
         await audio.play();
+        if (destroyed) return false;
         return true;
       } catch (error) {
         setPlaying(false);
@@ -212,12 +303,14 @@
     }
 
     function pause() {
+      if (destroyed) return;
       state.wantsPlayback = false;
       audio?.pause();
       persist();
     }
 
     function move(direction) {
+      if (destroyed) return false;
       const next = core.adjacentPlayableIndex(state.trackIndex, currentTracks().length, direction, currentUnavailable());
       if (next < 0) return false;
       const resume = state.wantsPlayback;
@@ -227,6 +320,7 @@
     }
 
     function handleError() {
+      if (destroyed) return;
       const unavailable = currentUnavailable();
       markUnavailable(currentTrack(), '音源不可播放');
       unavailable.add(state.trackIndex);
@@ -245,6 +339,7 @@
     }
 
     function handleAction(action) {
+      if (destroyed) return false;
       if (action === 'toggle') return audio?.paused ? play() : pause();
       if (action === 'previous') return move(-1);
       if (action === 'next') return move(1);
@@ -272,22 +367,27 @@
     }
 
     function onClick(event) {
+      if (destroyed) return;
       const sourceButton = event.target?.closest?.('[data-music-source]');
       if (sourceButton) { selectSource(sourceButton.dataset.musicSource); return; }
+      const trackRow = event.target?.closest?.('[data-music-track-index]');
+      if (trackRow) { selectTrack(Number.parseInt(trackRow.dataset.musicTrackIndex, 10)); return; }
       const actionButton = event.target?.closest?.('[data-music-action]');
       if (actionButton) handleAction(actionButton.dataset.musicAction);
     }
 
     function onLoadedMetadata() {
+      if (destroyed) return;
       if (pendingSeek > 0 && Number.isFinite(audio.duration)) audio.currentTime = Math.min(pendingSeek, audio.duration);
       pendingSeek = 0;
     }
 
-    function onTimeUpdate() { state.currentTime = audio.currentTime; persist(); }
-    function onVolumeChange() { if (!audio.muted) state.volume = audio.volume; persist(); }
-    function onPlay() { setPlaying(true); setStatus('正在播放'); recordPlayable(currentTrack()); }
-    function onPause() { if (!audio.ended) { setPlaying(false); setStatus('已暂停'); } }
+    function onTimeUpdate() { if (!destroyed) { state.currentTime = audio.currentTime; persist(); } }
+    function onVolumeChange() { if (!destroyed && !audio.muted) { state.volume = audio.volume; persist(); } }
+    function onPlay() { if (!destroyed) { setPlaying(true); setStatus('正在播放'); recordPlayable(currentTrack()); } }
+    function onPause() { if (!destroyed && !audio.ended) { setPlaying(false); setStatus('已暂停'); } }
     function onEnded() {
+      if (destroyed) return;
       const next = core.nextPlaybackIndex(state, currentTracks().length, currentUnavailable(), Math.random());
       if (next < 0) return;
       state.trackIndex = next;
@@ -297,10 +397,10 @@
     }
 
     async function init() {
-      if (initialized || !dock || !audio || !core) return false;
+      if (destroyed || initialized || !dock || !audio || !core) return false;
       initialized = true;
       const stored = parseJson(storage?.getItem(STATE_KEY) || '{}', {});
-      rebuildHistory(parseJson(storage?.getItem(HISTORY_KEY) || '[]', []));
+      rebuildHistory();
       state = core.normalizeMusicState(stored, sourceLengths());
       if (state.volume > 0) volumeBeforeMute = state.volume;
       document.addEventListener('click', onClick);
@@ -316,8 +416,10 @@
       try {
         await ensureSource(currentSource());
       } catch (_error) {
+        if (destroyed) return false;
         setStatus('歌单暂时无法加载，请稍后重试');
       }
+      if (destroyed) return false;
       state = core.normalizeMusicState(restored, sourceLengths());
       assignTrack();
       state.wantsPlayback = restored.wantsPlayback;
@@ -326,16 +428,20 @@
     }
 
     function destroy() {
-      if (!initialized || destroyed) return;
+      if (destroyed) return;
       destroyed = true;
+      playlistController?.abort();
       document.removeEventListener('click', onClick);
-      audio.removeEventListener('loadedmetadata', onLoadedMetadata);
-      audio.removeEventListener('timeupdate', onTimeUpdate);
-      audio.removeEventListener('volumechange', onVolumeChange);
-      audio.removeEventListener('play', onPlay);
-      audio.removeEventListener('pause', onPause);
-      audio.removeEventListener('ended', onEnded);
-      audio.removeEventListener('error', handleError);
+      audio?.removeEventListener('loadedmetadata', onLoadedMetadata);
+      audio?.removeEventListener('timeupdate', onTimeUpdate);
+      audio?.removeEventListener('volumechange', onVolumeChange);
+      audio?.removeEventListener('play', onPlay);
+      audio?.removeEventListener('pause', onPause);
+      audio?.removeEventListener('ended', onEnded);
+      audio?.removeEventListener('error', handleError);
+      audio?.pause();
+      audio?.removeAttribute('src');
+      audio?.load?.();
     }
 
     return { init, destroy, snapshot: () => ({ ...state }), selectSource, selectTrack, play, pause };

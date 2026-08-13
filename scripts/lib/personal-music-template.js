@@ -35,27 +35,18 @@ function renderMusicControls(className = '') {
   </div>`;
 }
 
-function renderTrack(track) {
-  const sourceUrl = safeUrl(track.sourceUrl);
-  return `<li data-music-track-id="${escapeHtml(track.id)}">
-    <span><strong>${escapeHtml(track.title)}</strong><small>${escapeHtml(track.artist)}</small></span>
-    <span class="music-track-attribution"><a href="${escapeHtml(sourceUrl)}" target="_blank" rel="noopener noreferrer">来源</a><span>${escapeHtml(track.licenseName)}</span></span>
-  </li>`;
-}
-
 function renderMusicDock(music) {
   const sources = musicSources(music);
   if (!sources.length) return '';
   const fallbackCover = safeUrl(music.fallbackCover, '/img/personal-desktop/music-live.jpg');
-  const tabs = sources.map((source, index) => `<button type="button" data-music-source="${escapeHtml(source.id)}" aria-pressed="${index === 0 ? 'true' : 'false'}">${escapeHtml(source.label)}</button>`).join('');
-  const queue = sources.filter(source => source.kind === 'direct').flatMap(source => source.tracks || []).map(renderTrack).join('');
+  const tabs = sources.map((source, index) => `<button type="button" role="tab" id="music-tab-${escapeHtml(source.id)}" aria-controls="music-source-panel" data-music-source="${escapeHtml(source.id)}" aria-selected="${index === 0 ? 'true' : 'false'}" tabindex="${index === 0 ? '0' : '-1'}">${escapeHtml(source.label)}</button>`).join('');
   return `<section class="music-dock music-capsule" data-music-dock data-music-sources="${escapeHtml(dataForHtml(sources))}" aria-label="音乐播放器">
     <header><span>音乐</span><div class="music-dock-actions"><button type="button" data-music-action="minimize" aria-label="最小化播放器">${icon('minus')}</button><button type="button" data-music-action="close" aria-label="关闭播放器">${icon('x')}</button></div></header>
     <div class="music-source-tabs" role="tablist" aria-label="音乐来源">${tabs}</div>
     <div class="music-now-playing"><img class="music-cover" data-music-cover src="${escapeHtml(fallbackCover)}" alt="" width="72" height="72"><div><span>正在播放</span><strong data-music-title>等待选择</strong><small data-music-artist>—</small><p data-music-status aria-live="polite">点击播放</p></div></div>
     ${renderMusicControls('music-controls')}
     <div class="music-dock-settings"><button type="button" data-music-action="mute" aria-label="静音">${icon('speaker-high')}</button><button type="button" data-music-action="mode" aria-label="切换播放模式">${icon('repeat')}</button></div>
-    <div class="music-queue" data-music-queue><p data-music-queue-status aria-live="polite">播放队列</p><ul>${queue}</ul></div>
+    <div class="music-queue" id="music-source-panel" role="tabpanel" aria-labelledby="music-tab-qq" data-music-queue><p data-music-queue-status aria-live="polite">播放队列</p><ul></ul></div>
     <audio class="music-audio" data-music-audio preload="none"></audio>
     <button class="music-restore" type="button" data-music-action="restore" aria-label="恢复音乐播放器">${icon('music-notes')}</button>
   </section>`;

@@ -63,3 +63,39 @@ The build retains the repository's existing warnings for generated pages without
 ## Concerns
 
 - QQ playback availability still depends on the configured third-party playlist metadata service and the media URLs it returns; the endpoint bounds failures and exposes truthful unavailable states but cannot guarantee upstream availability.
+
+## Review fix round 1
+
+Addressed every Important and Minor finding from `task-2-review.md`:
+
+- Source switches now pause and explicitly clear/persist `wantsPlayback`; the selected source remains paused with truthful `点击播放` status.
+- Queue rows are rebuilt with safe DOM creation and `textContent` for the selected QQ, playable-history, or direct source. Remote/history failures mark their current rendered rows unavailable, and old ambient rows cannot remain visible after a source switch.
+- `uriosh-playable-track-ids-v1` now stores a bounded array of `{ version: 1, track }` entries with replayable normalized fields. Every stored URL/MIME is validated on read; legacy ID arrays and malformed records are safely ignored. QQ-backed history restores on a fresh page without first fetching or selecting QQ, including tracks whose optional cover/source/license metadata is empty.
+- `destroy()` is terminal before or after initialization. It aborts the active QQ fetch, detaches listeners, pauses audio, clears its source, calls `load()` when available, and all awaited continuations check destruction before changing state, DOM, audio, or storage.
+- Source controls now expose `role="tab"`, `aria-selected`, roving `tabindex`, and a labeled `tabpanel`.
+- Root minimized/closed classes reduce desktop and mobile body reservation while preserving safe-area clearance.
+
+RED evidence:
+
+```sh
+node --test test/personal-music-client.test.js test/personal-desktop-template.test.js
+# 18 passing, 7 failing
+```
+
+The failures independently demonstrated stale playback intent, missing QQ queue rows, ID-only history storage, non-restorable QQ history, active playback after destroy, late pending-fetch mutation, and incomplete tab semantics. A strengthened terminal-before-init regression then failed on leaked listeners before the final lifecycle guard.
+
+Final verification:
+
+```sh
+node --test test/music-playlist-function.test.js test/personal-music-client.test.js test/personal-music-core.test.js test/personal-desktop-template.test.js test/personal-inner-template.test.js
+# 48 passing, 0 failing
+
+npm test
+# 98 passing, 0 failing
+
+npm run build
+# exit 0; existing no-layout warnings only
+
+git diff --check
+# clean
+```

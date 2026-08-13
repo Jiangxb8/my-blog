@@ -16,7 +16,8 @@ class FakeClassList {
 }
 
 class FakeNode {
-  constructor() {
+  constructor(tagName = 'div') {
+    this.tagName = tagName.toUpperCase();
     this.textContent = '';
     this.hidden = false;
     this.disabled = false;
@@ -25,6 +26,7 @@ class FakeNode {
     this.attributes = new Map();
     this.classList = new FakeClassList();
     this.listeners = new Map();
+    this.children = [];
   }
   addEventListener(type, listener) {
     if (!this.listeners.has(type)) this.listeners.set(type, new Set());
@@ -37,9 +39,14 @@ class FakeNode {
   }
   setAttribute(name, value) { this.attributes.set(name, String(value)); }
   getAttribute(name) { return this.attributes.get(name) || null; }
-  removeAttribute(name) { this.attributes.delete(name); }
+  removeAttribute(name) {
+    this.attributes.delete(name);
+    if (name === 'src') this.src = '';
+  }
   querySelector(selector) { return this.queries?.get(selector) || null; }
   querySelectorAll(selector) { return this.queryLists?.get(selector) || []; }
+  append(...nodes) { this.children.push(...nodes); }
+  replaceChildren(...nodes) { this.children = nodes; }
   closest(selector) {
     if (selector === '[data-music-action]' && this.dataset.musicAction) return this;
     if (selector === '[data-music-source]' && this.dataset.musicSource) return this;
@@ -57,10 +64,12 @@ class FakeAudio extends FakeNode {
     this.paused = true;
     this.ended = false;
     this._canPlayType = canPlayType || (() => 'probably');
+    this.loadCount = 0;
   }
   canPlayType(mime) { return this._canPlayType(mime); }
   async play() { this.paused = false; this.dispatch('play'); }
   pause() { this.paused = true; this.dispatch('pause'); }
+  load() { this.loadCount += 1; }
 }
 
 function createStorage(initial = {}) {
@@ -94,6 +103,7 @@ function musicHarness(options = {}) {
   dock.dataset.musicSources = JSON.stringify(sources);
   const status = new FakeNode();
   const queueStatus = new FakeNode();
+  const queueList = new FakeNode('ul');
   const titles = [new FakeNode(), new FakeNode()];
   const artists = [new FakeNode(), new FakeNode()];
   const covers = [new FakeNode()];
@@ -110,13 +120,16 @@ function musicHarness(options = {}) {
   dock.queries = new Map([
     ['[data-music-audio]', audio],
     ['[data-music-status]', status],
-    ['[data-music-queue-status]', queueStatus]
+    ['[data-music-queue-status]', queueStatus],
+    ['[data-music-queue]', new FakeNode()],
+    ['[data-music-queue] ul', queueList]
   ]);
   dock.queryLists = new Map([
     ['[data-music-source]', sourceButtons],
     ['[data-music-action]', actionButtons]
   ]);
   const document = new FakeNode();
+  document.createElement = tagName => new FakeNode(tagName);
   document.queries = new Map([['[data-music-dock]', dock]]);
   document.queryLists = new Map([
     ['[data-music-title]', titles],
@@ -131,7 +144,27 @@ function musicHarness(options = {}) {
     PersonalMusicCore: core,
     fetch: options.fetch || (async () => new Response(JSON.stringify({ sourceId: 'qq', tracks: [] }), { status: 502 }))
   };
-  return { window, storage, audio, dock, status, queueStatus, titles, artists, covers, sourceButtons, actionButtons, unavailable: new Set() };
+  return { window, storage, audio, dock, status, queueStatus, queueList, titles, artists, covers, sourceButtons, actionButtons, unavailable: new Set() };
+}
+
+function qqTrack(id = 'qq-1') {
+  return {
+    id,
+    title: 'QQ 测试曲目',
+    artist: '测试歌手',
+    url: `https://music.example/${id}.mp3`,
+    cover: 'https://music.example/cover.jpg',
+    mime: '',
+    sourceUrl: '',
+    licenseName: ''
+  };
+}
+
+function qqResponse(track = qqTrack()) {
+  return new Response(JSON.stringify({ sourceId: 'qq', tracks: [track] }), {
+    status: 200,
+    headers: { 'content-type': 'application/json' }
+  });
 }
 
 test('persists source track volume mode progress and user playback intent', async () => {
@@ -192,14 +225,153 @@ test('skips a direct track when the browser cannot play its declared MIME', asyn
   assert.equal(harness.titles[0].textContent, '轻音乐 1');
 });
 
-test('records only successfully started track ids in playable history', async () => {
+test('records only successfully started normalized tracks in playable history', async () => {
   const harness = musicHarness({ trackCount: 1 });
   const controller = client.createMusicController(harness.window, { storage: harness.storage });
   await controller.init();
   await controller.selectSource('ambient');
   await controller.play();
 
-  assert.deepEqual(JSON.parse(harness.storage.getItem('uriosh-playable-track-ids-v1')), ['ambient-0']);
+  assert.deepEqual(JSON.parse(harness.storage.getItem('uriosh-playable-track-ids-v1')), [{
+    version: 1,
+    track: {
+      id: 'ambient-0', title: '轻音乐 1', artist: 'Commons artist',
+      url: 'https://upload.wikimedia.org/track-0.ogg', cover: '/img/personal-desktop/music-live.jpg',
+      mime: 'audio/ogg', sourceUrl: 'https://commons.wikimedia.org/wiki/File:Track_0.ogg', licenseName: 'CC BY 4.0'
+    }
+  }]);
+});
+
+test('source switching while playing pauses and persists cleared playback intent', async () => {
+  const harness = musicHarness({ fetch: async () => qqResponse() });
+  const controller = client.createMusicController(harness.window, { storage: harness.storage });
+  await controller.init();
+  await controller.selectSource('ambient');
+  await controller.play();
+
+  await controller.selectSource('qq');
+
+  assert.equal(harness.audio.paused, true);
+  assert.equal(controller.snapshot().wantsPlayback, false);
+  assert.equal(JSON.parse(harness.storage.getItem('uriosh-music-state-v1')).wantsPlayback, false);
+  assert.equal(harness.status.textContent, '点击播放');
+});
+
+test('renders the selected QQ queue and marks its failed row unavailable', async () => {
+  const track = qqTrack();
+  const harness = musicHarness({ fetch: async () => qqResponse(track) });
+  const controller = client.createMusicController(harness.window);
+  await controller.init();
+  await controller.selectSource('qq');
+
+  assert.equal(harness.queueList.children.length, 1);
+  const row = harness.queueList.children[0];
+  assert.equal(row.dataset.musicTrackId, track.id);
+  assert.equal(row.children[0].children[0].textContent, track.title);
+  assert.doesNotMatch(JSON.stringify(harness.queueList.children), /轻音乐/);
+
+  await controller.play();
+  harness.audio.dispatch('error');
+  assert.equal(row.classList.contains('is-unavailable'), true);
+});
+
+test('restores a QQ-backed playable history without fetching QQ first', async () => {
+  const storage = createStorage();
+  const first = musicHarness({ storage, fetch: async () => qqResponse() });
+  const firstController = client.createMusicController(first.window, { storage });
+  await firstController.init();
+  await firstController.play();
+  await firstController.selectSource('playable');
+
+  let fetches = 0;
+  const second = musicHarness({ storage, fetch: async () => { fetches += 1; throw new Error('must not fetch QQ'); } });
+  const secondController = client.createMusicController(second.window, { storage });
+  await secondController.init();
+
+  assert.equal(fetches, 0);
+  assert.equal(secondController.snapshot().sourceId, 'playable');
+  assert.equal(second.audio.src, 'https://music.example/qq-1.mp3');
+  assert.equal(second.queueList.children[0].dataset.musicTrackId, 'qq-1');
+  await secondController.play();
+  second.audio.dispatch('error');
+  assert.equal(second.queueList.children[0].classList.contains('is-unavailable'), true);
+});
+
+test('persists a replayable QQ history track when optional metadata is empty', async () => {
+  const track = { ...qqTrack(), cover: '' };
+  const storage = createStorage();
+  const harness = musicHarness({ storage, fetch: async () => qqResponse(track) });
+  const controller = client.createMusicController(harness.window, { storage });
+  await controller.init();
+  await controller.play();
+
+  const stored = JSON.parse(storage.getItem('uriosh-playable-track-ids-v1'));
+  assert.equal(stored[0].track.id, track.id);
+  assert.equal(stored[0].track.cover, '');
+});
+
+test('destroy stops active playback and releases the audio resource', async () => {
+  const harness = musicHarness();
+  const controller = client.createMusicController(harness.window);
+  await controller.init();
+  await controller.selectSource('ambient');
+  await controller.play();
+
+  controller.destroy();
+
+  assert.equal(harness.audio.paused, true);
+  assert.equal(harness.audio.src, '');
+  assert.equal(harness.audio.loadCount, 1);
+});
+
+test('destroy is terminal even before initialization', async () => {
+  const harness = musicHarness();
+  const controller = client.createMusicController(harness.window);
+
+  controller.destroy();
+
+  assert.equal(await controller.init(), false);
+  assert.equal(await controller.play(), false);
+  assert.equal(harness.audio.src, '');
+  assert.equal(harness.window.document.listeners.get('click')?.size || 0, 0);
+  assert.equal(harness.audio.listeners.get('error')?.size || 0, 0);
+});
+
+test('destroy aborts pending QQ initialization and prevents late mutation', async () => {
+  let resolveFetch;
+  let signal;
+  const pendingFetch = new Promise(resolve => { resolveFetch = resolve; });
+  const harness = musicHarness({ fetch: (_url, options) => {
+    signal = options.signal;
+    return pendingFetch;
+  } });
+  const controller = client.createMusicController(harness.window, { storage: harness.storage });
+  const initialization = controller.init();
+  controller.destroy();
+  const statusAfterDestroy = harness.status.textContent;
+  const storageAfterDestroy = harness.storage.getItem('uriosh-music-state-v1');
+
+  resolveFetch(qqResponse());
+  assert.equal(await initialization, false);
+  assert.equal(signal.aborted, true);
+  assert.equal(harness.audio.src, '');
+  assert.equal(harness.status.textContent, statusAfterDestroy);
+  assert.equal(harness.storage.getItem('uriosh-music-state-v1'), storageAfterDestroy);
+});
+
+test('ignores legacy id-only playable history that cannot be safely replayed', async () => {
+  const storage = createStorage({
+    'uriosh-music-state-v1': JSON.stringify({ sourceId: 'playable' }),
+    'uriosh-playable-track-ids-v1': JSON.stringify(['ambient-0'])
+  });
+  const harness = musicHarness({ storage });
+  const controller = client.createMusicController(harness.window, { storage });
+
+  await controller.init();
+
+  assert.equal(harness.audio.src, '');
+  assert.equal(harness.queueList.children.length, 0);
+  assert.equal(harness.status.textContent, '当前歌单暂无可播放曲目');
 });
 
 test('delegates mode mute minimize close and restore actions to the shared dock', async () => {
