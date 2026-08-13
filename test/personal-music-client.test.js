@@ -257,6 +257,56 @@ test('source switching while playing pauses and persists cleared playback intent
   assert.equal(harness.status.textContent, '点击播放');
 });
 
+test('failed QQ switch clears ambient media and queue before the request settles', async () => {
+  let rejectFetch;
+  const pendingFetch = new Promise((_resolve, reject) => { rejectFetch = reject; });
+  const storage = createStorage({
+    'uriosh-music-state-v1': JSON.stringify({ sourceId: 'ambient' })
+  });
+  const harness = musicHarness({ storage, fetch: async () => pendingFetch });
+  const controller = client.createMusicController(harness.window, { storage: harness.storage });
+  await controller.init();
+  await controller.play();
+  assert.equal(harness.queueList.children.length, 3);
+
+  const switching = controller.selectSource('qq');
+
+  assert.equal(harness.audio.paused, true);
+  assert.equal(harness.audio.src, '');
+  assert.equal(harness.queueList.children.length, 0);
+  assert.equal(controller.snapshot().sourceId, 'qq');
+  assert.equal(controller.snapshot().wantsPlayback, false);
+  assert.equal(JSON.parse(harness.storage.getItem('uriosh-music-state-v1')).wantsPlayback, false);
+  assert.equal(harness.status.textContent, '歌单加载中');
+
+  rejectFetch(new Error('QQ unavailable'));
+  assert.equal(await switching, false);
+  assert.equal(harness.audio.src, '');
+  assert.equal(harness.queueList.children.length, 0);
+  assert.equal(harness.status.textContent, '歌单暂时无法加载，请稍后重试');
+});
+
+test('explicit play retries a failed initial QQ load with truthful playing intent', async () => {
+  let fetches = 0;
+  const harness = musicHarness({ fetch: async () => {
+    fetches += 1;
+    if (fetches === 1) throw new Error('initial QQ failure');
+    return qqResponse();
+  } });
+  const controller = client.createMusicController(harness.window, { storage: harness.storage });
+  assert.equal(await controller.init(), true);
+  assert.equal(harness.audio.src, '');
+
+  assert.equal(await controller.play(), true);
+
+  assert.equal(fetches, 2);
+  assert.equal(harness.audio.paused, false);
+  assert.equal(harness.audio.src, 'https://music.example/qq-1.mp3');
+  assert.equal(controller.snapshot().wantsPlayback, true);
+  assert.equal(JSON.parse(harness.storage.getItem('uriosh-music-state-v1')).wantsPlayback, true);
+  assert.equal(harness.status.textContent, '正在播放');
+});
+
 test('renders the selected QQ queue and marks its failed row unavailable', async () => {
   const track = qqTrack();
   const harness = musicHarness({ fetch: async () => qqResponse(track) });
@@ -316,12 +366,13 @@ test('destroy stops active playback and releases the audio resource', async () =
   await controller.init();
   await controller.selectSource('ambient');
   await controller.play();
+  const loadsBeforeDestroy = harness.audio.loadCount;
 
   controller.destroy();
 
   assert.equal(harness.audio.paused, true);
   assert.equal(harness.audio.src, '');
-  assert.equal(harness.audio.loadCount, 1);
+  assert.equal(harness.audio.loadCount, loadsBeforeDestroy + 1);
 });
 
 test('destroy is terminal even before initialization', async () => {

@@ -259,18 +259,42 @@
       state.sourceId = id;
       state.trackIndex = 0;
       state.currentTime = 0;
+      audio?.removeAttribute('src');
+      audio?.load?.();
+      state = core.normalizeMusicState(state, sourceLengths());
+      renderState();
+      renderQueue();
+      persist();
       try {
         await ensureSource(source);
       } catch (_error) {
         if (destroyed) return false;
         setStatus('歌单暂时无法加载，请稍后重试');
-        persist();
-        renderState();
         return false;
       }
       if (destroyed) return false;
       state = core.normalizeMusicState(state, sourceLengths());
       assignTrack();
+      return true;
+    }
+
+    async function ensureCurrentSourceForPlayback() {
+      try {
+        await ensureSource(currentSource());
+      } catch (_error) {
+        if (destroyed) return false;
+        state.wantsPlayback = false;
+        persist();
+        setStatus('歌单暂时无法加载，请稍后重试');
+        return false;
+      }
+      if (destroyed) return false;
+      state = core.normalizeMusicState(state, sourceLengths());
+      if (!currentTrack() || !assignTrack()) {
+        state.wantsPlayback = false;
+        persist();
+        return false;
+      }
       return true;
     }
 
@@ -288,14 +312,22 @@
       if (destroyed) return false;
       state.wantsPlayback = true;
       persist();
-      if (!currentTrack() && !(await selectSource(state.sourceId))) return false;
-      if (!audio?.src && !assignTrack()) return false;
+      if (!currentTrack() && !(await ensureCurrentSourceForPlayback())) return false;
+      if (!audio?.src && !assignTrack()) {
+        state.wantsPlayback = false;
+        persist();
+        return false;
+      }
       setStatus('连接音源中');
       try {
         await audio.play();
         if (destroyed) return false;
+        state.wantsPlayback = true;
+        persist();
         return true;
       } catch (error) {
+        state.wantsPlayback = false;
+        persist();
         setPlaying(false);
         setStatus(error?.name === 'NotAllowedError' ? '点击继续播放' : '播放暂时不可用');
         return false;

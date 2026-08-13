@@ -99,3 +99,35 @@ npm run build
 git diff --check
 # clean
 ```
+
+## Review fix round 2
+
+Addressed both remaining Important findings from `task-2-rereview-1.md`:
+
+- Interactive `selectSource(id)` now immediately pauses, clears `wantsPlayback`, switches and normalizes state, unloads the previous media source, renders the selected source's current queue, and persists the cleared state before awaiting QQ acquisition. A rejected QQ request therefore leaves QQ selected with an empty QQ queue, no stale media URL, false intent, and a truthful failure status.
+- Explicit `play()` now acquires an empty/current source through a separate `ensureCurrentSourceForPlayback()` path rather than calling intent-clearing interactive selection. A successful retry assigns and starts the track with snapshot/storage `wantsPlayback: true`; acquisition, assignment, or `audio.play()` failure resets and persists false intent.
+
+RED evidence:
+
+```sh
+node --test --test-name-pattern='failed QQ switch|explicit play retries' test/personal-music-client.test.js
+# 0 passing, 2 failing
+```
+
+The deferred switch retained the ambient URL instead of clearing it, and the successful explicit retry returned false because it passed through `selectSource()` and lost its play intent.
+
+Final verification:
+
+```sh
+node --test test/music-playlist-function.test.js test/personal-music-client.test.js test/personal-music-core.test.js test/personal-desktop-template.test.js test/personal-inner-template.test.js
+# 50 passing, 0 failing
+
+npm test
+# 100 passing, 0 failing
+
+npm run build
+# exit 0; existing no-layout warnings only
+
+git diff --check
+# clean
+```
