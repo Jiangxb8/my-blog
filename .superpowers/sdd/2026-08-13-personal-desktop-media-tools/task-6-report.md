@@ -83,3 +83,42 @@ No production JavaScript change was needed because optional parallax was omitted
 - The media pair is hidden below 768 px so the required mobile content order is exact; music remains available through the fixed compact dock.
 - Browser visual QA is intentionally deferred to Task 7, so this task provides structural/CSS/build verification only.
 - The only deferred ledger item in nearby code is Task 5's redundant amount-timer possibility; Task 6 did not touch that controller.
+
+## Review fix round 1
+
+Review source: `.superpowers/sdd/2026-08-13-personal-desktop-media-tools/task-6-review.md`
+
+### Findings addressed
+
+- Restored `44 × 44 px` responsive hit areas for the mobile navigation button and search/theme utility controls; calendar previous/today/next now use `min-width` and `min-height` of 44 px while retaining small glyphs.
+- Added reduced-motion overrides for desktop and music hover/focus translations. Structural centering on scene navigation/status is deliberately excluded, while identity/moment base rotations are preserved without their interaction translations.
+- Replaced hook-only confidence with static CSS contract assertions for both target sizes and reduced-motion fallbacks.
+
+### RED
+
+Command:
+
+`node --test test/personal-desktop-template.test.js test/personal-inner-template.test.js test/personal-desktop-core.test.js`
+
+Observed on `f89018c`: 46 tests, 44 passed, 2 failed.
+
+- Responsive utility target assertion found `40px × 40px` instead of `44px × 44px`.
+- Reduced-motion assertion found no transform-neutralizing fallback.
+
+### GREEN and verification
+
+- Focused command above: 46 tests, 46 passed, 0 failed.
+- `npm test`: 137 tests, 137 passed, 0 failed.
+- `npm run build`: exit 0; generated the two changed CSS files, with only the previously recorded unrelated Hexo `No layout` warnings.
+- `git diff --check`: passed.
+- `_config.butterfly.yml`: unchanged.
+- Network/config contracts: unchanged; fix is CSS plus static regression coverage only.
+
+### Review-fix files
+
+- `source/css/personal-desktop.css`
+- `source/css/personal-music.css`
+- `test/personal-desktop-template.test.js`
+- `.superpowers/sdd/2026-08-13-personal-desktop-media-tools/task-6-report.md`
+
+Review-fix commit: recorded after this report update.

@@ -127,4 +127,9 @@ html.music-dock-closed body { padding-bottom: calc(72px + env(safe-area-inset-bo
 @media (prefers-reduced-motion: reduce) {
   .music-dock,
   .music-dock * { animation: none !important; transition-duration: .001ms !important; }
+
+  .music-dock button:hover,
+  .music-dock button:focus-visible,
+  .music-summary-controls button:hover,
+  .music-summary-controls button:focus-visible { transform: none !important; }
 }

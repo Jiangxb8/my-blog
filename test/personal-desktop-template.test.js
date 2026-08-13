@@ -2,8 +2,27 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 
 const { renderHome } = require('../scripts/lib/personal-desktop-template');
+
+const desktopCss = fs.readFileSync(path.join(__dirname, '../source/css/personal-desktop.css'), 'utf8');
+const musicCss = fs.readFileSync(path.join(__dirname, '../source/css/personal-music.css'), 'utf8');
+
+function declarationsFor(css, selector) {
+  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const match = css.match(new RegExp(`${escaped}\\s*\\{([^}]*)\\}`));
+  assert.ok(match, `missing CSS rule for ${selector}`);
+  return match[1];
+}
+
+function reducedMotionBlock(css) {
+  const marker = '@media (prefers-reduced-motion: reduce)';
+  const start = css.indexOf(marker);
+  assert.notEqual(start, -1, 'missing reduced-motion media query');
+  return css.slice(start);
+}
 
 const model = {
   site: { title: 'Uriosh', url: 'https://uriosh.com' },
@@ -225,4 +244,22 @@ test('all persistent scene and music controls expose labels and 44px styling hoo
     assert.match(html, new RegExp(`aria-label="${label}`));
   }
   assert.equal((html.match(/class="music-control-target"/g) || []).length, 6);
+});
+
+test('persistent utility and calendar controls keep 44px hit areas at responsive breakpoints', () => {
+  assert.match(declarationsFor(desktopCss, '.mobile-header .icon-control'), /width:\s*44px;[\s\S]*height:\s*44px;/);
+  assert.match(declarationsFor(desktopCss, '.utility-controls .icon-control'), /width:\s*44px;[\s\S]*height:\s*44px;/);
+  assert.match(declarationsFor(desktopCss, '.calendar-control,\n.calendar-today'), /min-width:\s*44px;[\s\S]*min-height:\s*44px;/);
+});
+
+test('reduced motion neutralizes interactive translations without overriding scene centering', () => {
+  const desktopFallback = reducedMotionBlock(desktopCss);
+  const musicFallback = reducedMotionBlock(musicCss);
+
+  for (const selector of ['.today-scene:hover', '.icon-control:hover', '.scene-download-link,', '.identity-more,', '.identity-link:focus-visible', '.calendar-today:focus-visible']) {
+    assert.ok(desktopFallback.includes(selector), `missing reduced-motion fallback for ${selector}`);
+  }
+  assert.match(desktopFallback, /transform:\s*none\s*!important;/);
+  assert.match(musicFallback, /\.music-dock button:hover,[\s\S]*\.music-summary-controls button:focus-visible[\s\S]*transform:\s*none\s*!important;/);
+  assert.doesNotMatch(desktopFallback, /\.scene-nav-button|\.scene-status/);
 });

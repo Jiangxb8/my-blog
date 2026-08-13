@@ -981,7 +981,8 @@ html[data-personal-desktop][data-theme='dark'] .wander-button img {
 .calendar-today {
   display: inline-grid;
   place-items: center;
-  height: 24px;
+  min-width: 44px;
+  min-height: 44px;
   padding: 0;
   border: 0;
   color: var(--pd-muted);
@@ -991,7 +992,6 @@ html[data-personal-desktop][data-theme='dark'] .wander-button img {
 }
 
 .calendar-control {
-  width: 24px;
   border-radius: 50%;
 }
 
@@ -1285,8 +1285,8 @@ html[data-personal-desktop][data-theme='dark'] .wander-button img {
   }
 
   .mobile-header .icon-control {
-    width: 40px;
-    height: 40px;
+    width: 44px;
+    height: 44px;
     border: 0;
     box-shadow: none;
     background: transparent;
@@ -1340,8 +1340,8 @@ html[data-personal-desktop][data-theme='dark'] .wander-button img {
   }
 
   .utility-controls .icon-control {
-    width: 40px;
-    height: 40px;
+    width: 44px;
+    height: 44px;
     border: 0;
     box-shadow: none;
     background: transparent;
@@ -1558,4 +1558,52 @@ html[data-personal-desktop][data-theme='dark'] .wander-button img {
     animation-duration: .001ms !important;
     animation-iteration-count: 1 !important;
   }
+
+  .sidebar-nav-link:hover,
+  .social-link:hover,
+  .today-scene:hover,
+  .today-scene:focus-within,
+  .latest-article:hover,
+  .latest-article:focus-within,
+  .projects-card:hover,
+  .projects-card:focus-within,
+  .tools-portal:hover,
+  .tools-portal:focus-visible,
+  .calendar-card:hover,
+  .calendar-card:focus-within,
+  .moments-object:hover,
+  .moments-object:focus-visible,
+  .icon-control:hover,
+  .round-control:hover,
+  .scene-download-link,
+  .today-scene:hover .scene-download-link,
+  .today-scene:focus-within .scene-download-link,
+  .scene-download-link:focus-visible,
+  .identity-link:hover,
+  .identity-link:focus-visible,
+  .identity-link:hover .identity-avatar-frame,
+  .identity-link:focus-visible .identity-avatar-frame,
+  .identity-more,
+  .identity-link:hover .identity-more,
+  .identity-link:focus-visible .identity-more,
+  .latest-link:hover .article-cover,
+  .project-link:hover img,
+  .wander-button:hover img,
+  .calendar-control:hover,
+  .calendar-control:focus-visible,
+  .calendar-today:hover,
+  .calendar-today:focus-visible,
+  .calendar-day:hover,
+  .calendar-day:focus-visible,
+  .calendar-day.is-selected {
+    transform: none !important;
+  }
+
+  .identity-link:hover .identity-note,
+  .identity-link:focus-visible .identity-note {
+    transform: rotate(.7deg) !important;
+  }
+
+  .moments-object:hover .moment-photo-1 { transform: rotate(-8deg) !important; }
+  .moments-object:hover .moment-photo-2 { transform: rotate(5deg) !important; }
 }
