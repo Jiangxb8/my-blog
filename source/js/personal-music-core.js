@@ -6,6 +6,11 @@
   'use strict';
 
   const MODES = new Set(['order', 'shuffle', 'repeat-one']);
+  const REQUIRED_SOURCES = [
+    ['qq', 'qq'],
+    ['playable', 'history'],
+    ['ambient', 'direct']
+  ];
 
   function isHttpsUrl(value) {
     try {
@@ -34,22 +39,26 @@
     const sourceUrl = string(track.sourceUrl || track.source_url);
     const licenseName = string(track.licenseName || track.license_name);
     if (!id || !title || !artist || !isHttpsUrl(url) || !isSafeCover(cover)
-      || !/^audio\//i.test(mime) || !isHttpsUrl(sourceUrl) || !licenseName) return null;
+      || !/^audio\/[a-z0-9!#$&^_.+-]+$/i.test(mime) || !isHttpsUrl(sourceUrl) || !licenseName) return null;
     return { id, title, artist, url, cover, mime, sourceUrl, licenseName };
   }
 
   function normalizeMusicSources(value) {
     const sourceList = Array.isArray(value?.sources) ? value.sources : [];
-    const ids = new Set();
-    return sourceList.map(source => {
+    if (sourceList.length !== REQUIRED_SOURCES.length) return [];
+
+    const sourcesById = new Map(sourceList.map(source => [string(source?.id), source]));
+    if (sourcesById.size !== REQUIRED_SOURCES.length) return [];
+
+    const normalized = REQUIRED_SOURCES.map(([requiredId, requiredKind]) => {
+      const source = sourcesById.get(requiredId);
       const id = string(source?.id);
       const label = string(source?.label);
       const kind = string(source?.kind);
-      if (!id || !label || ids.has(id) || !['qq', 'history', 'direct'].includes(kind)) return null;
+      if (!source || !label || kind !== requiredKind) return null;
       const playlistId = string(source.playlistId || source.playlist_id);
       const shareUrl = string(source.shareUrl || source.share_url);
       if (kind === 'qq' && (!/^\d{6,20}$/.test(playlistId) || !isHttpsUrl(shareUrl))) return null;
-      ids.add(id);
       return {
         id,
         label,
@@ -60,7 +69,8 @@
           ? (Array.isArray(source.tracks) ? source.tracks : []).map(normalizeTrack).filter(Boolean)
           : []
       };
-    }).filter(Boolean);
+    });
+    return normalized.every(Boolean) ? normalized : [];
   }
 
   function sourceLengthEntries(sourceLengths) {

@@ -52,3 +52,24 @@ Results:
 ## Concerns
 
 - `/tools/` is now a navigation destination but this task intentionally does not generate that page; its implementation belongs to a later task.
+
+## Review fix round 1
+
+Addressed only the two validation findings from `task-1-review.md`:
+
+- `normalizeMusicSources` now fails closed unless input contains exactly the three contractual ID/kind pairs—`qq`/`qq`, `playable`/`history`, and `ambient`/`direct`—and returns them in that order.
+- Direct-track MIME validation now requires a non-empty valid `audio/<subtype>` MIME value; `audio/` is rejected.
+- Added negative tests for missing sources, duplicate ID/kind, wrong contractual ID/kind, and malformed MIME.
+
+Verification:
+
+```sh
+node --test test/personal-music-core.test.js
+# 7 passing, 0 failing
+node --test test/personal-music-core.test.js test/personal-desktop-model.test.js test/personal-desktop-template.test.js test/personal-inner-template.test.js
+# 34 passing, 0 failing
+npm test
+# 80 passing, 0 failing (the first run had one unrelated timing-sensitive daily-scene timeout failure; immediate rerun passed)
+```
+
+The review's controller and `audio.canPlayType` finding was deliberately not changed, per fix-round scope: it remains Task 2.

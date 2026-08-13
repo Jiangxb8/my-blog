@@ -5,18 +5,56 @@ const assert = require('node:assert/strict');
 
 const core = require('../source/js/personal-music-core');
 
-test('normalizes three music sources without accepting unlicensed direct audio', () => {
-  const sources = core.normalizeMusicSources({ sources: [
+function contractualSources() {
+  return [
     { id: 'qq', label: 'QQ音乐', kind: 'qq', playlistId: '4641294751', shareUrl: 'https://y.qq.com/n/ryqq/playlist/4641294751' },
     { id: 'playable', label: '可播放精选', kind: 'history' },
-    { id: 'ambient', label: '轻音乐', kind: 'direct', tracks: [
-      { id: 'allowed', title: 'Allowed', artist: 'Artist', url: 'https://media.example/a.ogg', cover: '/img/personal-desktop/music-live.jpg', mime: 'audio/ogg', sourceUrl: 'https://example.com/a', licenseName: 'CC BY 4.0' },
+    { id: 'ambient', label: '轻音乐', kind: 'direct', tracks: [{ id: 'allowed', title: 'Allowed', artist: 'Artist', url: 'https://media.example/a.ogg', cover: '/img/personal-desktop/music-live.jpg', mime: 'audio/ogg', sourceUrl: 'https://example.com/a', licenseName: 'CC BY 4.0' }] }
+  ];
+}
+
+test('normalizes three music sources without accepting unlicensed direct audio', () => {
+  const sources = core.normalizeMusicSources({ sources: contractualSources().map(source => source.id === 'ambient' ? {
+    ...source,
+    tracks: [
+      ...source.tracks,
       { title: 'Rejected', artist: 'Artist', url: 'https://media.example/b.mp3', cover: 'https://media.example/b.jpg' }
-    ] }
-  ] });
+    ]
+  } : source) });
 
   assert.deepEqual(sources.map(source => source.id), ['qq', 'playable', 'ambient']);
   assert.equal(sources[2].tracks.length, 1);
+});
+
+test('rejects a source set missing a contractual source', () => {
+  assert.deepEqual(core.normalizeMusicSources({ sources: contractualSources().slice(0, 2) }), []);
+});
+
+test('rejects duplicate contractual source IDs or kinds', () => {
+  const duplicateId = contractualSources();
+  duplicateId[2] = { ...duplicateId[2], id: 'playable' };
+  const duplicateKind = contractualSources();
+  duplicateKind[2] = { ...duplicateKind[2], kind: 'history' };
+
+  assert.deepEqual(core.normalizeMusicSources({ sources: duplicateId }), []);
+  assert.deepEqual(core.normalizeMusicSources({ sources: duplicateKind }), []);
+});
+
+test('rejects a wrong contractual source ID or kind', () => {
+  const wrongId = contractualSources();
+  wrongId[1] = { ...wrongId[1], id: 'history' };
+  const wrongKind = contractualSources();
+  wrongKind[1] = { ...wrongKind[1], kind: 'direct' };
+
+  assert.deepEqual(core.normalizeMusicSources({ sources: wrongId }), []);
+  assert.deepEqual(core.normalizeMusicSources({ sources: wrongKind }), []);
+});
+
+test('rejects direct tracks with a malformed audio MIME type', () => {
+  const sources = contractualSources();
+  sources[2] = { ...sources[2], tracks: [{ ...sources[2].tracks[0], mime: 'audio/' }] };
+
+  assert.deepEqual(core.normalizeMusicSources({ sources })[2].tracks, []);
 });
 
 test('normalizes persisted player state against the available sources', () => {
