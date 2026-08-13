@@ -3,7 +3,7 @@
 const { renderInnerPage, normalizeInnerPost } = require('./lib/personal-inner-template');
 const { buildHomeModel } = require('./lib/personal-desktop-model');
 
-const PAGE_ROUTES = ['writing', 'about', 'projects', 'moments', 'recommendations', 'links', 'scene'];
+const PAGE_ROUTES = ['writing', 'about', 'projects', 'moments', 'recommendations', 'links', 'tools', 'scene'];
 
 function flattenLinks(groups) {
   return (Array.isArray(groups) ? groups : []).flatMap(group => Array.isArray(group.link_list) ? group.link_list : []);

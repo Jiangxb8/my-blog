@@ -14,6 +14,13 @@ routes:
   tools: /tools/
   about: /about/
 
+tools:
+  default: convert
+  names:
+    - convert
+    - date
+    - currency
+
 social:
   - label: GitHub
     url: https://github.com/Jiangxb8

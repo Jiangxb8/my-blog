@@ -191,3 +191,11 @@ test('renders bounded five-day scene navigation and atomic scene fields', () => 
   assert.match(html, /data-scene-image-link[^>]+aria-label="查看今日一景详情"[\s\S]*data-scene-image/);
   assert.match(html, /class="scene-download-link"[^>]+data-scene-download[^>]+href="\/api\/daily-scene\/download"/);
 });
+
+test('renders the confirmed circular tools portal as one link with three labels', () => {
+  const html = renderHome(model);
+  const portal = html.match(/<a class="tools-portal desktop-object" href="\/tools\/"[^>]*>[\s\S]*?<\/a>/)?.[0] || '';
+  assert.match(portal, /工具箱[\s\S]*文件转换[\s\S]*日期计算[\s\S]*汇率换算/);
+  assert.equal((html.match(/class="tools-portal desktop-object"/g) || []).length, 1);
+  assert.doesNotMatch(portal, /<form/);
+});

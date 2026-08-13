@@ -1,0 +1,145 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const core = require('../source/js/personal-tools-core');
+
+const script = fs.readFileSync(require.resolve('../source/js/personal-tools'), 'utf8');
+
+function element(initial = {}) {
+  const listeners = new Map();
+  const attributes = new Map();
+  return {
+    value: initial.value || '',
+    checked: Boolean(initial.checked),
+    textContent: initial.textContent || '',
+    hidden: Boolean(initial.hidden),
+    href: initial.href || '',
+    download: '',
+    files: initial.files || [],
+    dataset: { ...(initial.dataset || {}) },
+    classList: { toggle() {} },
+    setAttribute(name, value) { attributes.set(name, String(value)); },
+    removeAttribute(name) { attributes.delete(name); },
+    addEventListener(type, listener) { listeners.set(type, listener); },
+    dispatch(type, detail = {}) { return listeners.get(type)?.({ preventDefault() {}, currentTarget: this, target: this, ...detail }); },
+    click() { return this.dispatch('click'); },
+    attributes
+  };
+}
+
+function toolsHarness({ query = '?tool=date', file = null } = {}) {
+  const picker = ['convert', 'date', 'currency'].map(tool => element({ dataset: { toolSelect: tool } }));
+  const panels = ['convert', 'date', 'currency'].map(tool => element({ dataset: { toolPanel: tool } }));
+  const elements = {
+    '[data-tools-workspace]': element(),
+    '[data-convert-file]': element({ files: file ? [file] : [] }),
+    '[data-convert-format]': element({ value: 'image/webp' }),
+    '[data-convert-quality]': element({ value: '0.82' }),
+    '[data-convert-quality-field]': element(),
+    '[data-convert-submit]': element(),
+    '[data-convert-status]': element(),
+    '[data-convert-download]': element({ hidden: true }),
+    '[data-convert-canvas]': element(),
+    '[data-date-mode]': element({ value: 'difference' }),
+    '[data-date-difference-panel]': element(),
+    '[data-date-shift-panel]': element({ hidden: true }),
+    '[data-date-start]': element({ value: '2024-02-28' }),
+    '[data-date-end]': element({ value: '2024-03-01' }),
+    '[data-date-include-start]': element(),
+    '[data-date-include-end]': element({ checked: true }),
+    '[data-date-shift-base]': element({ value: '2024-02-28' }),
+    '[data-date-shift-days]': element({ value: '1' }),
+    '[data-date-shift-direction]': element({ value: 'add' }),
+    '[data-date-submit]': element(),
+    '[data-date-result]': element(),
+    '[data-date-status]': element()
+  };
+  const selectors = new Map(Object.entries(elements));
+  const calls = { replacements: [], revoked: [], fetch: 0, bitmapClosed: 0, drawn: 0 };
+  const pageListeners = new Map();
+  const bitmap = { width: 2, height: 3, close() { calls.bitmapClosed += 1; } };
+  elements['[data-convert-canvas]'].getContext = () => ({ drawImage() { calls.drawn += 1; } });
+  elements['[data-convert-canvas]'].toBlob = callback => callback({ type: 'image/webp' });
+  const window = {
+    PersonalToolsCore: core,
+    document: {
+      querySelector(selector) { return selectors.get(selector) || null; },
+      querySelectorAll(selector) {
+        if (selector === '[data-tool-select]') return picker;
+        if (selector === '[data-tool-panel]') return panels;
+        return [];
+      }
+    },
+    location: { href: `https://uriosh.com/tools/${query}`, search: query },
+    history: { replaceState(_state, _title, url) { calls.replacements.push(String(url)); } },
+    URL: class URL extends global.URL {
+      static createObjectURL() { return 'blob:converted'; }
+      static revokeObjectURL(url) { calls.revoked.push(url); }
+    },
+    createImageBitmap: async () => bitmap,
+    fetch() { calls.fetch += 1; throw new Error('conversion must not fetch'); },
+    setTimeout(callback) { callback(); },
+    addEventListener(type, listener) { pageListeners.set(type, listener); }
+  };
+  vm.runInNewContext(script, { window, URL: window.URL, console });
+  const controller = window.PersonalTools.createToolsController(window);
+  controller.init();
+  return { controller, elements, picker, panels, calls, pageListeners };
+}
+
+test('restores query selection and replaces the URL when tools change', () => {
+  const harness = toolsHarness({ query: '?tool=date' });
+  assert.equal(harness.panels[1].hidden, false);
+  assert.equal(harness.panels[0].hidden, true);
+  harness.picker[2].click();
+  assert.equal(harness.panels[2].hidden, false);
+  assert.match(harness.calls.replacements.at(-1), /\/tools\/\?tool=currency$/);
+});
+
+test('converts a validated image with bitmap and canvas without upload', async () => {
+  const file = { type: 'image/png', size: 512, name: 'sample.png' };
+  const harness = toolsHarness({ query: '?tool=convert', file });
+  await harness.elements['[data-convert-submit]'].click();
+  assert.equal(harness.calls.fetch, 0);
+  assert.equal(harness.calls.drawn, 1);
+  assert.equal(harness.calls.bitmapClosed, 1);
+  assert.equal(harness.elements['[data-convert-download]'].href, 'blob:converted');
+  assert.equal(harness.elements['[data-convert-download]'].download, 'sample.webp');
+});
+
+test('revokes replaced conversion URLs and the current URL on pagehide', async () => {
+  const file = { type: 'image/jpeg', size: 512, name: 'photo.jpg' };
+  const harness = toolsHarness({ query: '?tool=convert', file });
+  await harness.elements['[data-convert-submit]'].click();
+  await harness.elements['[data-convert-submit]'].click();
+  assert.deepEqual(harness.calls.revoked, ['blob:converted']);
+  harness.pageListeners.get('pagehide')();
+  assert.deepEqual(harness.calls.revoked, ['blob:converted', 'blob:converted']);
+});
+
+test('revokes the conversion URL after the download starts', async () => {
+  const file = { type: 'image/webp', size: 512, name: 'photo.webp' };
+  const harness = toolsHarness({ query: '?tool=convert', file });
+  await harness.elements['[data-convert-submit]'].click();
+  harness.elements['[data-convert-download]'].click();
+  assert.deepEqual(harness.calls.revoked, ['blob:converted']);
+  assert.equal(harness.elements['[data-convert-download]'].hidden, true);
+});
+
+test('renders range and add/subtract date results from the pure UTC helpers', () => {
+  const harness = toolsHarness();
+  harness.elements['[data-date-submit]'].click();
+  assert.match(harness.elements['[data-date-result]'].textContent, /2 天/);
+
+  harness.elements['[data-date-mode]'].value = 'shift';
+  harness.elements['[data-date-mode]'].dispatch('change');
+  harness.elements['[data-date-submit]'].click();
+  assert.match(harness.elements['[data-date-result]'].textContent, /2024-02-29/);
+
+  harness.elements['[data-date-shift-direction]'].value = 'subtract';
+  harness.elements['[data-date-submit]'].click();
+  assert.match(harness.elements['[data-date-result]'].textContent, /2024-02-27/);
+});

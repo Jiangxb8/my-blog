@@ -106,6 +106,13 @@ function renderProjects(projects, routes) {
   </section>`;
 }
 
+function renderToolsPortal(routes) {
+  return `<a class="tools-portal desktop-object" href="${escapeHtml(safeUrl(routes.tools))}" aria-label="打开工具箱：文件转换、日期计算、汇率换算">
+    <strong>工具箱</strong>
+    <span class="tools-portal-items"><span>${icon('file-arrow-down')}<small>文件转换</small></span><span>${icon('calendar-blank')}<small>日期计算</small></span><span>${icon('currency-circle-dollar')}<small>汇率换算</small></span></span>
+  </a>`;
+}
+
 function renderMoments(moments, routes) {
   if (!moments.length) return '';
   const items = moments.slice(0, 2).map((moment, index) => `<img class="moment-photo moment-photo-${index + 1}" src="${escapeHtml(safeUrl(moment.src))}" alt="${escapeHtml(moment.alt)}" width="180" height="220" loading="lazy">`).join('');
@@ -228,6 +235,7 @@ function renderHome(model) {
 
       ${renderLatest(model.latest, routes)}
       ${renderProjects(projects, routes)}
+      ${renderToolsPortal(routes)}
       ${renderCalendar()}
       ${renderMoments(moments, routes)}
     </main>

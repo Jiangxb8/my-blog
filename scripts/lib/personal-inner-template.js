@@ -164,6 +164,46 @@ function renderScene() {
   </section>`;
 }
 
+const CURRENCIES = ['CNY', 'USD', 'EUR', 'GBP', 'JPY', 'HKD', 'SGD', 'AUD', 'CAD', 'CHF'];
+
+function renderCurrencyOptions(selected) {
+  return CURRENCIES.map(currency => `<option value="${currency}"${currency === selected ? ' selected' : ''}>${currency}</option>`).join('');
+}
+
+function renderTools() {
+  return `<section class="tools-workspace" data-tools-workspace>
+    <div class="tools-picker" role="tablist" aria-label="选择工具">
+      <button type="button" role="tab" data-tool-select="convert" aria-selected="true" aria-controls="tool-panel-convert">${icon('file-arrow-down')}<span>文件转换</span></button>
+      <button type="button" role="tab" data-tool-select="date" aria-selected="false" aria-controls="tool-panel-date" tabindex="-1">${icon('calendar-blank')}<span>日期计算</span></button>
+      <button type="button" role="tab" data-tool-select="currency" aria-selected="false" aria-controls="tool-panel-currency" tabindex="-1">${icon('currency-circle-dollar')}<span>汇率换算</span></button>
+    </div>
+    <div class="tools-surface">
+      <section id="tool-panel-convert" class="tool-panel" role="tabpanel" data-tool-panel="convert">
+        <header><span class="inner-kicker">LOCAL IMAGE</span><h2>图片格式转换</h2><p>PNG、JPEG 与 WebP 互转，文件仅在本机处理，不会上传服务器。</p></header>
+        <div class="tool-fields">
+          <label class="tool-file"><span>选择图片（最大 20 MB）</span><input type="file" accept="image/png,image/jpeg,image/webp" data-convert-file></label>
+          <label><span>输出格式</span><select data-convert-format><option value="image/png">PNG</option><option value="image/jpeg">JPEG</option><option value="image/webp">WebP</option></select></label>
+          <label data-convert-quality-field><span>质量</span><input type="range" min="0.1" max="1" step="0.01" value="0.82" data-convert-quality></label>
+        </div>
+        <div class="tool-actions"><button type="button" data-convert-submit>开始转换</button><a data-convert-download hidden>下载结果</a></div>
+        <p class="tool-status" data-convert-status role="status" aria-live="polite">仅在本机处理</p><canvas data-convert-canvas hidden></canvas>
+      </section>
+      <section id="tool-panel-date" class="tool-panel" role="tabpanel" data-tool-panel="date" hidden>
+        <header><span class="inner-kicker">UTC CALENDAR</span><h2>日期计算</h2><p>按自然日计算，不受夏令时影响；默认不含起始日、包含目标日。</p></header>
+        <label><span>计算方式</span><select data-date-mode><option value="difference">两个日期相差天数</option><option value="shift">日期加减天数</option></select></label>
+        <div class="tool-fields" data-date-difference-panel><label><span>起始日期</span><input type="date" data-date-start></label><label><span>目标日期</span><input type="date" data-date-end></label><label class="tool-check"><input type="checkbox" data-date-include-start><span>包含起始日</span></label><label class="tool-check"><input type="checkbox" data-date-include-end checked><span>包含目标日</span></label></div>
+        <div class="tool-fields" data-date-shift-panel hidden><label><span>基准日期</span><input type="date" data-date-shift-base></label><label><span>方向</span><select data-date-shift-direction><option value="add">加</option><option value="subtract">减</option></select></label><label><span>整数天数</span><input type="number" min="0" step="1" value="1" data-date-shift-days></label></div>
+        <div class="tool-actions"><button type="button" data-date-submit>计算</button></div><strong class="tool-result" data-date-result aria-live="polite"></strong><p class="tool-status" data-date-status role="status"></p>
+      </section>
+      <section id="tool-panel-currency" class="tool-panel" role="tabpanel" data-tool-panel="currency" hidden>
+        <header><span class="inner-kicker">REFERENCE RATE</span><h2>汇率换算</h2><p>选择金额与币种；实时数据连接将在下一阶段启用。</p></header>
+        <form class="tool-fields" data-currency-form><label><span>金额</span><input type="number" min="0" step="any" value="100" data-currency-amount></label><label><span>从</span><select data-currency-base>${renderCurrencyOptions('CNY')}</select></label><label><span>换算为</span><select data-currency-quote>${renderCurrencyOptions('USD')}</select></label><button type="submit" disabled>换算</button></form>
+        <p class="tool-status" data-currency-status role="status">汇率服务即将连接</p><strong data-currency-result></strong>
+      </section>
+    </div>
+  </section>`;
+}
+
 function renderContent(route, page, context) {
   if (route === 'writing') return renderWriting(context.posts);
   if (route === 'about') return renderAbout(page, context.social);
@@ -171,6 +211,7 @@ function renderContent(route, page, context) {
   if (route === 'moments') return renderMoments(page);
   if (route === 'recommendations') return renderRecommendations(page);
   if (route === 'links') return renderLinks(page, context.links);
+  if (route === 'tools') return renderTools();
   if (route === 'scene') return renderScene();
   return '';
 }
@@ -181,13 +222,14 @@ function renderInnerPage(context) {
   const page = context.pages?.[route] || { title: route === 'writing' ? '近期文章' : '记录', summary: route === 'writing' ? '按时间与主题整理的完整记录。' : '' };
   const site = context.site || {};
   const posts = toArray(context.posts).map(post => post?.date instanceof Date && post?.path?.startsWith('/') ? post : normalizeInnerPost(post));
-  const title = route === 'writing' ? '近期文章' : route === 'scene' ? '今日一景' : page.title;
-  const summary = route === 'writing' ? '按月份、年份与分类浏览完整记录。' : route === 'scene' ? '每天从 Wikimedia Commons 打开一幅新的高清图像。' : page.summary;
+  const title = route === 'writing' ? '近期文章' : route === 'scene' ? '今日一景' : route === 'tools' ? '工具箱' : page.title;
+  const summary = route === 'writing' ? '按月份、年份与分类浏览完整记录。' : route === 'scene' ? '每天从 Wikimedia Commons 打开一幅新的高清图像。' : route === 'tools' ? '选择一件工具，在同一张工作台上完成。' : page.summary;
   const kicker = route === 'scene' ? 'URIOSH · DAILY SCENE' : `URIOSH · ${route.toUpperCase()}`;
   const sceneScript = route === 'scene' ? '<script src="/js/personal-scene.js" defer></script>' : '';
+  const toolsAssets = route === 'tools' ? '<link rel="stylesheet" href="/css/personal-tools.css"><script src="/js/personal-tools-core.js" defer></script><script src="/js/personal-tools.js" defer></script>' : '';
   const canonical = `${String(site.url || 'https://uriosh.com').replace(/\/$/, '')}${routes[route]}`;
   const documentContext = { ...context, posts };
-  return `<!doctype html><html lang="zh-CN" data-personal-inner data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#eef3f2"><meta name="description" content="${escapeHtml(summary)}"><title>${escapeHtml(title)} · ${escapeHtml(site.title || 'Uriosh')}</title><link rel="canonical" href="${escapeHtml(canonical)}"><link rel="icon" href="/img/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/vendor/phosphor/regular/style.css"><link rel="stylesheet" href="/css/personal-inner.css"><link rel="stylesheet" href="/css/personal-music.css"><script src="/js/personal-desktop-core.js" defer></script><script src="/js/personal-music-core.js" defer></script><script src="/js/personal-music.js" defer></script><script src="/js/personal-inner.js" defer></script>${sceneScript}</head><body><div class="inner-ambient" aria-hidden="true"></div>${renderNav(route, routes)}<main class="inner-stage"><header class="inner-page-heading"><span class="inner-kicker">${escapeHtml(kicker)}</span><h1>${escapeHtml(title)}</h1><p>${escapeHtml(summary)}</p></header>${renderContent(route, page, documentContext)}</main><footer class="inner-footer"><span>© 2026 Uriosh</span><a href="/">返回桌面</a></footer>${renderMusicDock(context.music)}<dialog class="inner-search" id="inner-search"><form method="dialog"><header><h2>站内搜索</h2><button value="close" aria-label="关闭搜索">${icon('x')}</button></header><label>${icon('magnifying-glass')}<input type="search" aria-label="搜索关键词" placeholder="输入标题或关键词"></label><div class="inner-search-results" role="status"></div></form></dialog></body></html>`;
+  return `<!doctype html><html lang="zh-CN" data-personal-inner data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#eef3f2"><meta name="description" content="${escapeHtml(summary)}"><title>${escapeHtml(title)} · ${escapeHtml(site.title || 'Uriosh')}</title><link rel="canonical" href="${escapeHtml(canonical)}"><link rel="icon" href="/img/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/vendor/phosphor/regular/style.css"><link rel="stylesheet" href="/css/personal-inner.css"><link rel="stylesheet" href="/css/personal-music.css">${toolsAssets}<script src="/js/personal-desktop-core.js" defer></script><script src="/js/personal-music-core.js" defer></script><script src="/js/personal-music.js" defer></script><script src="/js/personal-inner.js" defer></script>${sceneScript}</head><body><div class="inner-ambient" aria-hidden="true"></div>${renderNav(route, routes)}<main class="inner-stage"><header class="inner-page-heading"><span class="inner-kicker">${escapeHtml(kicker)}</span><h1>${escapeHtml(title)}</h1><p>${escapeHtml(summary)}</p></header>${renderContent(route, page, documentContext)}</main><footer class="inner-footer"><span>© 2026 Uriosh</span><a href="/">返回桌面</a></footer>${renderMusicDock(context.music)}<dialog class="inner-search" id="inner-search"><form method="dialog"><header><h2>站内搜索</h2><button value="close" aria-label="关闭搜索">${icon('x')}</button></header><label>${icon('magnifying-glass')}<input type="search" aria-label="搜索关键词" placeholder="输入标题或关键词"></label><div class="inner-search-results" role="status"></div></form></dialog></body></html>`;
 }
 
 module.exports = { renderInnerPage, normalizeInnerPost, escapeHtml };

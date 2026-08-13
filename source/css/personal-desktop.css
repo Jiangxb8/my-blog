@@ -360,6 +360,7 @@ button.stat-item {
 .today-scene,
 .latest-article,
 .projects-card,
+.tools-portal,
 .calendar-card,
 .moments-object {
   transition: transform .28s var(--pd-ease), box-shadow .28s ease, border-color .28s ease;
@@ -369,6 +370,8 @@ button.stat-item {
 .today-scene:focus-within,
 .latest-article:hover,
 .projects-card:hover,
+.tools-portal:hover,
+.tools-portal:focus-visible,
 .calendar-card:hover,
 .moments-object:hover {
   transform: translateY(-4px) scale(1.006);
@@ -785,6 +788,30 @@ html[data-personal-desktop][data-theme='dark'] .latest-copy {
   box-shadow: var(--pd-shadow-low);
 }
 
+.tools-portal {
+  grid-column: 2;
+  grid-row: 3;
+  align-self: center;
+  justify-self: center;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 23px;
+  width: 190px;
+  aspect-ratio: 1;
+  border: 1px solid var(--pd-line);
+  border-radius: 50%;
+  background: var(--pd-surface);
+  box-shadow: var(--pd-shadow-low);
+  backdrop-filter: blur(18px) saturate(118%);
+}
+
+.tools-portal > strong { font-size: .94rem; font-weight: 620; }
+.tools-portal-items { display: grid; grid-template-columns: repeat(3, 1fr); gap: 11px; width: calc(100% - 28px); }
+.tools-portal-items > span { display: grid; place-items: center; gap: 8px; min-width: 0; }
+.tools-portal-items .ph { display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid var(--pd-line); border-radius: 50%; background: var(--pd-surface-solid); box-shadow: var(--pd-shadow-low); font-size: 1.05rem; }
+.tools-portal-items small { color: var(--pd-muted); font-size: .58rem; white-space: nowrap; }
+
 .projects-card h2 {
   margin: 0 0 21px;
   font-size: .95rem;
@@ -906,7 +933,7 @@ html[data-personal-desktop][data-theme='dark'] .wander-button img {
 }
 
 .calendar-card {
-  grid-column: 2 / 4;
+  grid-column: 3;
   grid-row: 3;
   align-self: center;
   justify-self: center;
@@ -1287,6 +1314,7 @@ html[data-personal-desktop][data-theme='dark'] .wander-button img {
   .identity-object,
   .latest-article,
   .projects-card,
+  .tools-portal,
   .wander-object,
   .calendar-card,
   .moments-object {
@@ -1327,6 +1355,8 @@ html[data-personal-desktop][data-theme='dark'] .wander-button img {
     width: 100%;
   }
 
+  .tools-portal { width: 190px; }
+
   .wander-object,
   .moments-object {
     justify-self: center;
@@ -1363,8 +1393,9 @@ html[data-personal-desktop][data-theme='dark'] .wander-button img {
   .music-wander-pair { order: 4; }
   .wander-object { order: 5; }
   .projects-card { order: 6; }
-  .calendar-card { order: 7; }
-  .moments-object { order: 8; }
+  .tools-portal { order: 7; }
+  .calendar-card { order: 8; }
+  .moments-object { order: 9; }
 
   .scene-download-link {
     opacity: .76;
@@ -1456,6 +1487,8 @@ html[data-personal-desktop][data-theme='dark'] .wander-button img {
   .projects-card {
     padding: 24px;
   }
+
+  .tools-portal { margin: 0 auto; }
 
   .project-links {
     grid-template-columns: repeat(2, 108px);

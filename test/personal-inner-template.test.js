@@ -14,6 +14,7 @@ const routes = {
   moments: '/moments/',
   recommendations: '/recommendations/',
   links: '/links/',
+  tools: '/tools/',
   about: '/about/',
   scene: '/scene/'
 };
@@ -162,6 +163,18 @@ test('renders the daily scene gallery with truthful attribution and download con
   assert.match(html, /data-scene-action="previous"[^>]+aria-label="上一张图片"/);
   assert.match(html, /data-scene-action="next"[^>]+aria-label="下一张图片"/);
   assert.match(html, /data-scene-position[^>]*>1 \/ 5</);
+});
+
+test('renders one active tools workspace with local conversion, date modes, and currency selection markup', () => {
+  const html = render('tools');
+  assert.match(html, /data-tools-workspace/);
+  assert.match(html, /data-tool-select="convert"[\s\S]*data-tool-select="date"[\s\S]*data-tool-select="currency"/);
+  assert.match(html, /仅在本机处理/);
+  assert.match(html, /accept="image\/png,image\/jpeg,image\/webp"/);
+  assert.match(html, /data-date-mode[\s\S]*difference[\s\S]*shift/);
+  assert.match(html, /data-currency-form/);
+  assert.match(html, /href="\/css\/personal-tools\.css"/);
+  assert.match(html, /src="\/js\/personal-tools-core\.js"[\s\S]*src="\/js\/personal-tools\.js"/);
 });
 
 test('places the exact POTD date eyebrow above a geometry-reserved image stage', () => {
