@@ -68,6 +68,24 @@ test('returns the source-aware track contract and removes unsafe media URLs', as
   });
 });
 
+test('falls back to the secondary playlist upstream when the primary fails', async () => {
+  const { onRequestGet } = await route;
+  const requests = [];
+  const response = await onRequestGet(context('?source=netease-rising&id=19723756', async (url) => {
+    requests.push(String(url));
+    if (requests.length === 1) return new Response('upstream unavailable', { status: 503 });
+    return new Response(JSON.stringify([
+      { id: 'fallback-1', name: '海屿你', artist: '马也_Crabbit', url: 'https://music.example/fallback.mp3' }
+    ]), { status: 200, headers: { 'content-type': 'application/json' } });
+  }));
+
+  assert.equal(response.status, 200);
+  assert.equal(requests.length, 2);
+  assert.match(requests[0], /^https:\/\/api\.i-meto\.com\/meting\/api\?/);
+  assert.match(requests[1], /^https:\/\/api\.injahow\.cn\/meting\/?\?/);
+  assert.deepEqual((await response.json()).tracks.map((track) => track.id), ['fallback-1']);
+});
+
 test('reports malformed and empty upstream data as a non-cacheable gateway failure', async () => {
   const { onRequestGet } = await route;
   const response = await onRequestGet(context('?source=qq&id=4641294751', async () => (

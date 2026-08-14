@@ -1,5 +1,9 @@
 const SOURCES = { qq: 'tencent', netease: 'netease', 'netease-rising': 'netease', 'netease-new': 'netease' };
-const DEFAULT_TIMEOUT_MS = 8000;
+const UPSTREAMS = [
+  'https://api.i-meto.com/meting/api',
+  'https://api.injahow.cn/meting/'
+];
+const DEFAULT_TIMEOUT_MS = 6000;
 
 function isHttpsUrl(value) {
   try {
@@ -68,29 +72,36 @@ export async function onRequestGet({ request, data }) {
   const id = params.get('id') || '';
   if (!SOURCES[source] || !/^\d{1,20}$/.test(id)) return json(source || '', [], 400, 'no-store');
 
-  const upstream = new URL('https://api.injahow.cn/meting/');
-  upstream.search = new URLSearchParams({ server: SOURCES[source], type: 'playlist', id }).toString();
-  const controller = new AbortController();
   const timeoutMs = Number.isFinite(data?.timeoutMs) && data.timeoutMs > 0 ? data.timeoutMs : DEFAULT_TIMEOUT_MS;
-  const deadline = timeoutAfter(timeoutMs, controller);
+  const fetcher = data?.fetch || fetch;
+  let timedOut = false;
 
-  try {
-    const fetcher = data?.fetch || fetch;
-    const tracks = await Promise.race([
-      (async () => {
-        const response = await fetcher(upstream, {
-          headers: { accept: 'application/json' },
-          signal: controller.signal
-        });
-        if (!response.ok) throw new Error('playlist upstream failed');
-        return normalizePlaylistPayload(await response.json());
-      })(),
-      deadline.promise
-    ]);
-    return json(source, tracks, tracks.length ? 200 : 502, tracks.length ? 'public, max-age=300' : 'no-store');
-  } catch (error) {
-    return json(source, [], deadline.expired() || error?.name === 'TimeoutError' ? 504 : 502, 'no-store');
-  } finally {
-    deadline.clear();
+  for (const baseUrl of UPSTREAMS) {
+    const upstream = new URL(baseUrl);
+    upstream.search = new URLSearchParams({ server: SOURCES[source], type: 'playlist', id }).toString();
+    const controller = new AbortController();
+    const deadline = timeoutAfter(timeoutMs, controller);
+
+    try {
+      const tracks = await Promise.race([
+        (async () => {
+          const response = await fetcher(upstream, {
+            headers: { accept: 'application/json' },
+            signal: controller.signal
+          });
+          if (!response.ok) throw new Error('playlist upstream failed');
+          return normalizePlaylistPayload(await response.json());
+        })(),
+        deadline.promise
+      ]);
+      if (tracks.length) return json(source, tracks, 200, 'public, max-age=300');
+    } catch (error) {
+      timedOut ||= deadline.expired() || error?.name === 'TimeoutError';
+    } finally {
+      deadline.clear();
+      controller.abort();
+    }
   }
+
+  return json(source, [], timedOut ? 504 : 502, 'no-store');
 }
