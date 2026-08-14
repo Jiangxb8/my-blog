@@ -1,0 +1,13 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "uriosh-blog",
+  "compatibility_date": "2026-08-14",
+  "compatibility_flags": ["nodejs_compat"],
+  "pages_build_output_dir": "./public",
+  "kv_namespaces": [
+    {
+      "binding": "SITE_STATS",
+      "id": "13624a80bc3349ef9442c8721b49d301"
+    }
+  ]
+}
