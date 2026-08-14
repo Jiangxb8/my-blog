@@ -100,8 +100,11 @@
   async function loadDailyScene(dateKey, fetcher, createImage) {
     try {
       const response = await fetcher(`/api/daily-scene?date=${encodeURIComponent(dateKey)}`);
-      if (!response.ok) return null;
-      const scene = normalizeDailyScenePayload(await response.json());
+      let scene = response.ok ? normalizeDailyScenePayload(await response.json()) : null;
+      if (!scene || scene.isFallback) {
+        const direct = await resolveDailySceneDirect(dateKey, fetcher);
+        if (direct) scene = direct;
+      }
       if (!scene) return null;
       const nextImage = createImage();
       nextImage.src = scene.previewUrl;
@@ -114,6 +117,38 @@
         });
       }
       return scene;
+    } catch (_error) {
+      return null;
+    }
+  }
+
+  async function resolveDailySceneDirect(dateKey, fetcher) {
+    const endpoint = 'https://commons.wikimedia.org/w/api.php';
+    const query = params => `${endpoint}?${new URLSearchParams({
+      action: 'query', format: 'json', formatversion: '2', origin: '*', ...params
+    })}`;
+    try {
+      const templateResponse = await fetcher(query({ prop: 'images', titles: `Template:Potd/${dateKey}` }));
+      if (!templateResponse?.ok) return null;
+      const file = (await templateResponse.json())?.query?.pages?.[0]?.images?.[0]?.title;
+      if (!/\.(jpe?g|png|webp)$/i.test(file || '')) return null;
+      const imageResponse = await fetcher(query({ prop: 'imageinfo', titles: file, iiprop: 'url|size', iiurlwidth: '1600' }));
+      if (!imageResponse?.ok) return null;
+      const info = (await imageResponse.json())?.query?.pages?.[0]?.imageinfo?.[0];
+      return normalizeDailyScenePayload({
+        date: dateKey,
+        title: file.replace(/^File:/, '').replace(/\.[a-z0-9]+$/i, ''),
+        description: '',
+        artist: 'Wikimedia Commons contributor',
+        licenseName: '许可信息请见来源页',
+        licenseUrl: '',
+        sourcePage: info?.descriptionurl || '',
+        previewUrl: info?.thumburl,
+        originalUrl: info?.url,
+        width: Number(info?.width) || null,
+        height: Number(info?.height) || null,
+        isFallback: false
+      });
     } catch (_error) {
       return null;
     }
@@ -229,6 +264,7 @@
     createSceneNavigator,
     normalizeDailyScenePayload,
     loadDailyScene,
+    resolveDailySceneDirect,
     chooseRandomPath,
     formatCalendar,
     buildMonthCalendar,

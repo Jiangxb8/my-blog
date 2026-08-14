@@ -45,10 +45,11 @@ function renderMusicDock(music) {
     <div class="music-source-tabs" role="tablist" aria-label="音乐来源">${tabs}</div>
     <div class="music-now-playing"><img class="music-cover" data-music-cover src="${escapeHtml(fallbackCover)}" alt="" width="72" height="72"><div><span>正在播放</span><strong data-music-title>等待选择</strong><small data-music-artist>—</small><p data-music-status aria-live="polite">点击播放</p></div></div>
     ${renderMusicControls('music-controls')}
-    <div class="music-dock-settings"><button type="button" data-music-action="mute" aria-label="静音">${icon('speaker-high')}</button><button type="button" data-music-action="mode" aria-label="切换播放模式">${icon('repeat')}</button></div>
-    <div class="music-queue" id="music-source-panel" role="tabpanel" aria-labelledby="music-tab-qq" data-music-queue><p data-music-queue-status aria-live="polite">播放队列</p><ul></ul></div>
+    <button class="music-expand" type="button" data-music-action="expand" aria-label="展开音乐播放器">${icon('caret-up')}</button>
+    <div class="music-dock-settings"><input class="music-volume" type="range" data-music-volume min="0" max="100" step="1" value="100" aria-label="音量"><button type="button" data-music-action="mute" aria-label="静音">${icon('speaker-high')}</button><button type="button" data-music-action="mode" aria-label="播放模式：顺序播放">${icon('repeat')}</button></div>
+    <div class="music-queue" id="music-source-panel" role="tabpanel" aria-labelledby="music-tab-${escapeHtml(sources[0].id)}" data-music-queue><p data-music-queue-status aria-live="polite">播放队列</p><ul></ul></div>
     <audio class="music-audio" data-music-audio preload="none"></audio>
-    <button class="music-restore" type="button" data-music-action="restore" aria-label="恢复音乐播放器">${icon('music-notes')}</button>
+    <button class="music-restore" type="button" data-music-action="restore" aria-label="恢复音乐播放器"><img data-music-cover src="${escapeHtml(fallbackCover)}" alt="" width="34" height="34"></button>
   </section>`;
 }
 

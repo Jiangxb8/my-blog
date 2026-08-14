@@ -50,6 +50,7 @@ class FakeNode {
   closest(selector) {
     if (selector === '[data-music-action]' && this.dataset.musicAction) return this;
     if (selector === '[data-music-source]' && this.dataset.musicSource) return this;
+    if (selector === '[data-music-track-index]' && this.dataset.musicTrackIndex !== undefined) return this;
     return null;
   }
 }
@@ -94,7 +95,7 @@ function musicHarness(options = {}) {
     licenseName: 'CC BY 4.0'
   }));
   const sources = [
-    { id: 'qq', label: 'QQ音乐', kind: 'qq', playlistId: '4641294751', shareUrl: 'https://y.qq.com/', tracks: [] },
+    { id: 'netease', label: '网易云热歌', kind: 'qq', playlistId: '3778678', shareUrl: 'https://music.163.com/', tracks: [] },
     { id: 'playable', label: '可播放精选', kind: 'history', playlistId: '', shareUrl: '', tracks: [] },
     { id: 'ambient', label: '轻音乐', kind: 'direct', playlistId: '', shareUrl: '', tracks: directTracks }
   ];
@@ -142,7 +143,7 @@ function musicHarness(options = {}) {
     document,
     localStorage: storage,
     PersonalMusicCore: core,
-    fetch: options.fetch || (async () => new Response(JSON.stringify({ sourceId: 'qq', tracks: [] }), { status: 502 }))
+    fetch: options.fetch || (async () => new Response(JSON.stringify({ sourceId: 'netease', tracks: [] }), { status: 502 }))
   };
   return { window, storage, audio, dock, status, queueStatus, queueList, titles, artists, covers, sourceButtons, actionButtons, unavailable: new Set() };
 }
@@ -160,8 +161,9 @@ function qqTrack(id = 'qq-1') {
   };
 }
 
-function qqResponse(track = qqTrack()) {
-  return new Response(JSON.stringify({ sourceId: 'qq', tracks: [track] }), {
+function remoteResponse(url, track = qqTrack()) {
+  const sourceId = new URL(url, 'https://blog.test').searchParams.get('source') || 'netease';
+  return new Response(JSON.stringify({ sourceId, tracks: [track] }), {
     status: 200,
     headers: { 'content-type': 'application/json' }
   });
@@ -185,6 +187,22 @@ test('persists source track volume mode progress and user playback intent', asyn
   });
 });
 
+test('clicking a queue row switches to that track and starts playback', async () => {
+  const harness = musicHarness();
+  const controller = client.createMusicController(harness.window, { storage: harness.storage });
+  await controller.init();
+  await controller.selectSource('ambient');
+  assert.equal(harness.audio.paused, true);
+
+  const row = new FakeNode('li');
+  row.dataset.musicTrackIndex = '1';
+  harness.window.document.dispatch('click', { target: row });
+  await Promise.resolve();
+
+  assert.equal(controller.snapshot().trackIndex, 1);
+  assert.equal(harness.audio.paused, false);
+});
+
 test('restores saved state and defers seeking until metadata is loaded', async () => {
   const saved = JSON.stringify({ sourceId: 'ambient', trackIndex: 1, mode: 'shuffle', volume: 0.35, currentTime: 27, minimized: true, closed: false, wantsPlayback: true });
   const harness = musicHarness({ storage: createStorage({ 'uriosh-music-state-v1': saved }) });
@@ -193,11 +211,11 @@ test('restores saved state and defers seeking until metadata is loaded', async (
 
   assert.equal(harness.audio.currentTime, 0);
   assert.equal(harness.audio.volume, 0.35);
-  assert.equal(harness.audio.paused, true);
+  assert.equal(harness.audio.paused, false);
   assert.equal(harness.dock.classList.contains('is-minimized'), true);
   harness.audio.dispatch('loadedmetadata');
   assert.equal(harness.audio.currentTime, 27);
-  assert.deepEqual(controller.snapshot(), core.normalizeMusicState(JSON.parse(saved), { qq: 0, playable: 0, ambient: 3 }));
+  assert.deepEqual(controller.snapshot(), core.normalizeMusicState(JSON.parse(saved), { netease: 0, playable: 0, ambient: 3 }));
 });
 
 test('marks failed tracks and stops after every queue entry fails once', async () => {
@@ -243,13 +261,13 @@ test('records only successfully started normalized tracks in playable history', 
 });
 
 test('source switching while playing pauses and persists cleared playback intent', async () => {
-  const harness = musicHarness({ fetch: async () => qqResponse() });
+  const harness = musicHarness({ fetch: async url => remoteResponse(url) });
   const controller = client.createMusicController(harness.window, { storage: harness.storage });
   await controller.init();
   await controller.selectSource('ambient');
   await controller.play();
 
-  await controller.selectSource('qq');
+  await controller.selectSource('netease');
 
   assert.equal(harness.audio.paused, true);
   assert.equal(controller.snapshot().wantsPlayback, false);
@@ -269,12 +287,12 @@ test('failed QQ switch clears ambient media and queue before the request settles
   await controller.play();
   assert.equal(harness.queueList.children.length, 3);
 
-  const switching = controller.selectSource('qq');
+  const switching = controller.selectSource('netease');
 
   assert.equal(harness.audio.paused, true);
   assert.equal(harness.audio.src, '');
   assert.equal(harness.queueList.children.length, 0);
-  assert.equal(controller.snapshot().sourceId, 'qq');
+  assert.equal(controller.snapshot().sourceId, 'netease');
   assert.equal(controller.snapshot().wantsPlayback, false);
   assert.equal(JSON.parse(harness.storage.getItem('uriosh-music-state-v1')).wantsPlayback, false);
   assert.equal(harness.status.textContent, '歌单加载中');
@@ -288,10 +306,10 @@ test('failed QQ switch clears ambient media and queue before the request settles
 
 test('explicit play retries a failed initial QQ load with truthful playing intent', async () => {
   let fetches = 0;
-  const harness = musicHarness({ fetch: async () => {
+  const harness = musicHarness({ fetch: async url => {
     fetches += 1;
     if (fetches === 1) throw new Error('initial QQ failure');
-    return qqResponse();
+    return remoteResponse(url);
   } });
   const controller = client.createMusicController(harness.window, { storage: harness.storage });
   assert.equal(await controller.init(), true);
@@ -309,10 +327,10 @@ test('explicit play retries a failed initial QQ load with truthful playing inten
 
 test('renders the selected QQ queue and marks its failed row unavailable', async () => {
   const track = qqTrack();
-  const harness = musicHarness({ fetch: async () => qqResponse(track) });
+  const harness = musicHarness({ fetch: async url => remoteResponse(url, track) });
   const controller = client.createMusicController(harness.window);
   await controller.init();
-  await controller.selectSource('qq');
+  await controller.selectSource('netease');
 
   assert.equal(harness.queueList.children.length, 1);
   const row = harness.queueList.children[0];
@@ -327,7 +345,7 @@ test('renders the selected QQ queue and marks its failed row unavailable', async
 
 test('restores a QQ-backed playable history without fetching QQ first', async () => {
   const storage = createStorage();
-  const first = musicHarness({ storage, fetch: async () => qqResponse() });
+  const first = musicHarness({ storage, fetch: async url => remoteResponse(url) });
   const firstController = client.createMusicController(first.window, { storage });
   await firstController.init();
   await firstController.play();
@@ -350,7 +368,7 @@ test('restores a QQ-backed playable history without fetching QQ first', async ()
 test('persists a replayable QQ history track when optional metadata is empty', async () => {
   const track = { ...qqTrack(), cover: '' };
   const storage = createStorage();
-  const harness = musicHarness({ storage, fetch: async () => qqResponse(track) });
+  const harness = musicHarness({ storage, fetch: async url => remoteResponse(url, track) });
   const controller = client.createMusicController(harness.window, { storage });
   await controller.init();
   await controller.play();
@@ -402,7 +420,7 @@ test('destroy aborts pending QQ initialization and prevents late mutation', asyn
   const statusAfterDestroy = harness.status.textContent;
   const storageAfterDestroy = harness.storage.getItem('uriosh-music-state-v1');
 
-  resolveFetch(qqResponse());
+  resolveFetch(remoteResponse('/api/music/playlist?source=netease&id=3778678'));
   assert.equal(await initialization, false);
   assert.equal(signal.aborted, true);
   assert.equal(harness.audio.src, '');

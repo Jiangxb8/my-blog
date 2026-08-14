@@ -47,7 +47,7 @@ const homeData = {
   projects: [],
   moments: [],
   music: { sources: [
-    { id: 'qq', label: 'QQ音乐', kind: 'qq', playlist_id: '4641294751', share_url: 'https://c6.y.qq.com/base/fcgi-bin/u?__=sgk12msraVev' },
+    { id: 'netease', label: '网易云热歌', kind: 'qq', playlist_id: '3778678', share_url: 'https://music.163.com/playlist?id=3778678' },
     { id: 'playable', label: '可播放精选', kind: 'history' },
     { id: 'ambient', label: '轻音乐', kind: 'direct', tracks: [{ id: 'etherea', title: 'Etherea', artist: 'Colin Ross', url: 'https://upload.wikimedia.org/example.ogg', cover: '/img/personal-desktop/music-live.jpg', mime: 'audio/ogg', source_url: 'https://commons.wikimedia.org/wiki/File:Etherea.ogg', license_name: 'CC BY-SA 3.0' }] }
   ], fallback_cover: '/img/personal-desktop/music-live.jpg' }
@@ -91,12 +91,12 @@ test('marks an external profile disabled when its URL is empty', () => {
   });
 });
 
-test('normalizes the three approved music sources and shared fallback cover', () => {
+test('normalizes the approved music sources and shared fallback cover', () => {
   const model = buildHomeModel({ posts: [newestPost], config, data: homeData, now });
 
   assert.deepEqual(model.music, {
     sources: [
-      { id: 'qq', label: 'QQ音乐', kind: 'qq', playlistId: '4641294751', shareUrl: 'https://c6.y.qq.com/base/fcgi-bin/u?__=sgk12msraVev', tracks: [] },
+      { id: 'netease', label: '网易云热歌', kind: 'qq', playlistId: '3778678', shareUrl: 'https://music.163.com/playlist?id=3778678', tracks: [] },
       { id: 'playable', label: '可播放精选', kind: 'history', playlistId: '', shareUrl: '', tracks: [] },
       { id: 'ambient', label: '轻音乐', kind: 'direct', playlistId: '', shareUrl: '', tracks: [{ id: 'etherea', title: 'Etherea', artist: 'Colin Ross', url: 'https://upload.wikimedia.org/example.ogg', cover: '/img/personal-desktop/music-live.jpg', mime: 'audio/ogg', sourceUrl: 'https://commons.wikimedia.org/wiki/File:Etherea.ogg', licenseName: 'CC BY-SA 3.0' }] }
     ],

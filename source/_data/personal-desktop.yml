@@ -2,7 +2,7 @@ identity:
   name: Uriosh
   status: 持续记录中
   heading: 你好，我是 Uriosh。
-  summary: 记录研究、构建与生活。
+  summary: 记录研究，构建与生活，在代码与自然之间寻找平衡。
   location: 北京
 
 routes:
@@ -37,14 +37,21 @@ social:
 
 music:
   sources:
-    - id: qq
-      label: QQ音乐
+    - id: netease
+      label: 网易云热歌
       kind: qq
-      playlist_id: '4641294751'
-      share_url: https://c6.y.qq.com/base/fcgi-bin/u?__=sgk12msraVev
-    - id: playable
-      label: 可播放精选
-      kind: history
+      playlist_id: '3778678'
+      share_url: https://music.163.com/playlist?id=3778678
+    - id: netease-rising
+      label: 网易云飙升
+      kind: qq
+      playlist_id: '19723756'
+      share_url: https://music.163.com/playlist?id=19723756
+    - id: netease-new
+      label: 网易云新歌
+      kind: qq
+      playlist_id: '3779629'
+      share_url: https://music.163.com/playlist?id=3779629
     - id: ambient
       label: 轻音乐
       kind: direct

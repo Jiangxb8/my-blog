@@ -1,4 +1,4 @@
-const SOURCE_ID = 'qq';
+const SOURCES = { qq: 'tencent', netease: 'netease', 'netease-rising': 'netease', 'netease-new': 'netease' };
 const DEFAULT_TIMEOUT_MS = 8000;
 
 function isHttpsUrl(value) {
@@ -24,7 +24,7 @@ function normalizePlaylistPayload(payload) {
     const cover = string(track?.cover || track?.pic);
     const sourceUrl = string(track?.sourceUrl || track?.source_url);
     return {
-      id: string(track?.id || track?.songmid || track?.mid) || `${SOURCE_ID}-${index}`,
+      id: string(track?.id || track?.songmid || track?.mid) || `track-${index}`,
       title,
       artist,
       url,
@@ -36,8 +36,8 @@ function normalizePlaylistPayload(payload) {
   }).filter(Boolean);
 }
 
-function json(tracks, status, cacheControl) {
-  return new Response(JSON.stringify({ sourceId: SOURCE_ID, tracks }), {
+function json(sourceId, tracks, status, cacheControl) {
+  return new Response(JSON.stringify({ sourceId, tracks }), {
     status,
     headers: {
       'content-type': 'application/json; charset=utf-8',
@@ -66,10 +66,10 @@ export async function onRequestGet({ request, data }) {
   const params = new URL(request.url).searchParams;
   const source = params.get('source') || '';
   const id = params.get('id') || '';
-  if (source !== SOURCE_ID || !/^\d{1,20}$/.test(id)) return json([], 400, 'no-store');
+  if (!SOURCES[source] || !/^\d{1,20}$/.test(id)) return json(source || '', [], 400, 'no-store');
 
   const upstream = new URL('https://api.injahow.cn/meting/');
-  upstream.search = new URLSearchParams({ server: 'tencent', type: 'playlist', id }).toString();
+  upstream.search = new URLSearchParams({ server: SOURCES[source], type: 'playlist', id }).toString();
   const controller = new AbortController();
   const timeoutMs = Number.isFinite(data?.timeoutMs) && data.timeoutMs > 0 ? data.timeoutMs : DEFAULT_TIMEOUT_MS;
   const deadline = timeoutAfter(timeoutMs, controller);
@@ -87,9 +87,9 @@ export async function onRequestGet({ request, data }) {
       })(),
       deadline.promise
     ]);
-    return json(tracks, tracks.length ? 200 : 502, tracks.length ? 'public, max-age=300' : 'no-store');
+    return json(source, tracks, tracks.length ? 200 : 502, tracks.length ? 'public, max-age=300' : 'no-store');
   } catch (error) {
-    return json([], deadline.expired() || error?.name === 'TimeoutError' ? 504 : 502, 'no-store');
+    return json(source, [], deadline.expired() || error?.name === 'TimeoutError' ? 504 : 502, 'no-store');
   } finally {
     deadline.clear();
   }

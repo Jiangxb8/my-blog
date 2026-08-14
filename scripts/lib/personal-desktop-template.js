@@ -16,9 +16,8 @@ const NAV_ITEMS = [
   ['writing', '近期文章', 'notebook'],
   ['projects', '我的项目', 'squares-four'],
   ['moments', '片刻', 'camera'],
-  ['recommendations', '推荐分享', 'star'],
+  ['recommendations', '推荐与收藏', 'star'],
   ['links', '友链', 'link'],
-  ['tools', '工具箱', 'toolbox'],
   ['about', '关于网站', 'user']
 ];
 
@@ -69,7 +68,7 @@ function renderSocialLink(link) {
 
 function renderSiteStats() {
   return `<section class="site-stats" aria-labelledby="site-stats-title">
-    <div class="stats-heading"><p class="sidebar-label" id="site-stats-title">SITE DATA</p><span class="stats-mode" aria-live="polite">正在读取</span></div>
+    <div class="stats-heading"><p class="sidebar-label" id="site-stats-title">站点数据</p><span class="stats-mode" aria-live="polite">正在读取</span></div>
     <div class="stats-grid">
       <span class="stat-item">${icon('eye')}<span>访问</span><strong data-stat="views">—</strong></span>
       <button class="stat-item site-like-toggle" type="button" aria-label="为网站点赞" aria-pressed="false">${icon('heart')}<span>点赞</span><strong data-stat="likes">—</strong></button>
@@ -80,14 +79,14 @@ function renderSiteStats() {
 function renderCalendar() {
   return `<section class="calendar-card desktop-object" aria-labelledby="calendar-title">
     <header>
-      <span class="calendar-kicker">CALENDAR</span>
+      <span class="calendar-kicker">日历</span>
       <div class="calendar-controls">
         <button class="calendar-control calendar-previous" type="button" aria-label="上一个月">${icon('caret-left')}</button>
         <button class="calendar-today" type="button">回到今天</button>
         <button class="calendar-control calendar-next" type="button" aria-label="下一个月">${icon('caret-right')}</button>
       </div>
     </header>
-    <strong id="calendar-title" data-calendar-label>2026/8/12 WED</strong>
+    <strong id="calendar-title" data-calendar-label>2026年8月14日 星期五</strong>
     <div class="calendar-weekdays" aria-hidden="true"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div>
     <div class="calendar-grid" data-calendar-grid aria-label="本月日历"></div>
   </section>`;
@@ -102,6 +101,7 @@ function renderProjects(projects, routes) {
 
   return `<section class="projects-card desktop-object" aria-labelledby="projects-title">
     <h2 id="projects-title">项目与实验</h2>
+    <a class="card-chevron" href="${escapeHtml(safeUrl(routes.projects))}" aria-label="查看全部项目">${icon('caret-right')}</a>
     <div class="project-links">${items}</div>
   </section>`;
 }
@@ -118,8 +118,9 @@ function renderMoments(moments, routes) {
   const items = moments.slice(0, 2).map((moment, index) => `<img class="moment-photo moment-photo-${index + 1}" src="${escapeHtml(safeUrl(moment.src))}" alt="${escapeHtml(moment.alt)}" width="180" height="220" loading="lazy">`).join('');
 
   return `<a class="moments-object desktop-object" href="${escapeHtml(safeUrl(routes.moments))}" aria-label="查看片刻">
-    <span class="object-label">片刻</span>
+    <span class="moments-head"><span class="moments-title">片刻</span><span class="card-chevron" aria-hidden="true">${icon('caret-right')}</span></span>
     <span class="moment-stack">${items}</span>
+    <span class="moments-caption">没有片刻，也是一种片刻。</span>
   </a>`;
 }
 
@@ -130,7 +131,7 @@ function renderLatest(latest, routes) {
 
   return `<article class="latest-article desktop-object">
     <a class="latest-link" href="${escapeHtml(safeUrl(latest.path))}" aria-label="阅读：${escapeHtml(latest.title)}">
-      <span class="latest-copy"><span class="eyebrow">最新文章</span><span class="article-category">${escapeHtml(latest.category)}</span><h2>${escapeHtml(latest.title)}</h2><time datetime="${escapeHtml(latest.date.replaceAll('.', '-'))}">${escapeHtml(latest.date)}</time></span>
+      <span class="latest-copy"><span class="eyebrow">最新文章</span><span class="article-category">${escapeHtml(latest.category)}</span><h2>${escapeHtml(latest.title)}</h2><time datetime="${escapeHtml(latest.date.replaceAll('.', '-'))}">${escapeHtml(latest.date)}</time><span class="latest-chevron" aria-hidden="true">${icon('caret-right')}</span></span>
       <img class="article-cover" src="${escapeHtml(safeUrl(latest.cover, '/img/personal-desktop/article-pen.webp'))}" alt="" width="720" height="460">
     </a>
   </article>`;
@@ -184,11 +185,11 @@ function renderHome(model) {
         <div><a href="/">${escapeHtml(identity.name)}</a><span><i aria-hidden="true"></i>${escapeHtml(identity.status)}</span></div>
       </div>
       <div class="sidebar-section">
-        <p class="sidebar-label">EXPLORE</p>
+        <p class="sidebar-label">探索</p>
         <nav class="sidebar-nav" aria-label="主要导航">${renderNavigation(routes)}</nav>
       </div>
       <div class="sidebar-section sidebar-find">
-        <p class="sidebar-label">FIND ME</p>
+        <p class="sidebar-label">连接</p>
         <div class="social-grid">${social.map(renderSocialLink).join('')}</div>
       </div>
       ${renderSiteStats()}
@@ -202,24 +203,32 @@ function renderHome(model) {
 
       <section class="today-scene desktop-object" aria-labelledby="today-label">
         <div class="scene-backdrop" aria-hidden="true"></div>
+        <svg class="scene-blob-defs" width="0" height="0" aria-hidden="true" focusable="false">
+          <defs>
+            <clipPath id="scene-blob" clipPathUnits="objectBoundingBox">
+              <path d="M0.045,0.46 C0.062,0.367 0.174,0.116 0.235,0.07 C0.296,0.024 0.426,0.115 0.5,0.115 C0.574,0.115 0.729,0.027 0.79,0.07 C0.851,0.113 0.963,0.339 0.958,0.44 C0.953,0.541 0.825,0.761 0.755,0.83 C0.685,0.899 0.517,0.963 0.43,0.955 C0.343,0.947 0.156,0.836 0.105,0.77 C0.054,0.704 0.028,0.553 0.045,0.46 Z"/>
+            </clipPath>
+          </defs>
+        </svg>
         <div class="scene-frame" aria-busy="true">
-          <span class="scene-label" id="today-label">今日一景 · <time class="scene-date" data-scene-date>08.12</time></span>
           <a class="scene-image-link" data-scene-image-link href="/scene/" aria-label="查看今日一景详情"><img class="scene-image" data-scene-image src="${escapeHtml(safeUrl(scene.src))}" alt="${escapeHtml(scene.alt)}" width="800" height="470"></a>
-          <button class="scene-nav-button scene-nav-previous" type="button" data-scene-action="previous" aria-label="上一张图片">${icon('caret-left')}</button>
-          <button class="scene-nav-button scene-nav-next" type="button" data-scene-action="next" aria-label="下一张图片" disabled>${icon('caret-right')}</button>
-          <span class="scene-position" data-scene-position>1 / 5</span>
-          <span class="scene-status" data-scene-status role="status" aria-live="polite" hidden></span>
-          <a class="scene-download-link" data-scene-download href="/api/daily-scene/download" aria-label="查看并下载高清图" title="查看并下载高清图">
-            ${icon('download-simple')}
-            <span>下载高清图</span>
-          </a>
         </div>
+        <span class="scene-label" id="today-label">今日一景<time class="scene-date visually-hidden" data-scene-date>08.12</time></span>
+        <button class="scene-nav-button scene-nav-previous" type="button" data-scene-action="previous" aria-label="上一张图片">${icon('caret-left')}</button>
+        <button class="scene-nav-button scene-nav-next" type="button" data-scene-action="next" aria-label="下一张图片" disabled>${icon('caret-right')}</button>
+        <span class="scene-position" data-scene-position>1 / 5</span>
+        <span class="scene-status" data-scene-status role="status" aria-live="polite" hidden></span>
+        <a class="scene-download-link" data-scene-download href="/api/daily-scene/download" aria-label="查看并下载高清图" title="查看并下载高清图">
+          ${icon('download-simple')}
+          <span>下载高清图</span>
+        </a>
       </section>
 
       <section class="identity-object desktop-object" aria-labelledby="identity-heading">
         <a class="identity-link" href="${escapeHtml(safeUrl(routes.about))}" aria-label="了解 Uriosh">
           <span class="identity-avatar-frame"><img class="identity-avatar" src="/img/personal-desktop/avatar-uriosh.webp" alt="" width="180" height="180"></span>
-          <span class="identity-note"><h1 id="identity-heading">${escapeHtml(identity.heading)}</h1><p>${escapeHtml(identity.summary)}</p><span class="identity-more">了解更多${icon('arrow-right')}</span></span>
+          <span class="identity-note"><h1 id="identity-heading">${escapeHtml(identity.heading)}</h1><p>${escapeHtml(identity.summary)}</p></span>
+          <span class="identity-chevron" aria-hidden="true">${icon('caret-right')}</span>
         </a>
       </section>
 
@@ -231,10 +240,10 @@ function renderHome(model) {
       <div class="music-wander-pair">
         ${renderMusicSummary(model.music)}
         <section class="wander-object desktop-object">
-          <span class="wander-label">随机漫游</span>
           <button class="wander-button" type="button"${articlePaths.length ? '' : ' disabled'} aria-label="随机阅读一篇文章">
             <img src="/img/personal-desktop/compass.webp" alt="" width="220" height="220" loading="lazy">
           </button>
+          <span class="wander-label">随机漫游</span>
         </section>
       </div>
     </main>

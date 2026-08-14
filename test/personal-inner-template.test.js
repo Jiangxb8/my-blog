@@ -27,7 +27,7 @@ const social = [
 ];
 
 const music = { sources: [
-  { id: 'qq', label: 'QQ音乐', kind: 'qq', playlistId: '4641294751', shareUrl: 'https://c6.y.qq.com/base/fcgi-bin/u?__=sgk12msraVev', tracks: [] },
+  { id: 'netease', label: '网易云热歌', kind: 'qq', playlistId: '3778678', shareUrl: 'https://music.163.com/playlist?id=3778678', tracks: [] },
   { id: 'playable', label: '可播放精选', kind: 'history', playlistId: '', shareUrl: '', tracks: [] },
   { id: 'ambient', label: '轻音乐', kind: 'direct', playlistId: '', shareUrl: '', tracks: [] }
 ], fallbackCover: '/img/personal-desktop/music-live.jpg' };

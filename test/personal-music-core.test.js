@@ -7,13 +7,13 @@ const core = require('../source/js/personal-music-core');
 
 function contractualSources() {
   return [
-    { id: 'qq', label: 'QQ音乐', kind: 'qq', playlistId: '4641294751', shareUrl: 'https://y.qq.com/n/ryqq/playlist/4641294751' },
-    { id: 'playable', label: '可播放精选', kind: 'history' },
+    { id: 'netease', label: '网易云热歌', kind: 'qq', playlistId: '3778678', shareUrl: 'https://music.163.com/playlist?id=3778678' },
+    { id: 'netease-rising', label: '网易云飙升', kind: 'qq', playlistId: '19723756', shareUrl: 'https://music.163.com/playlist?id=19723756' },
     { id: 'ambient', label: '轻音乐', kind: 'direct', tracks: [{ id: 'allowed', title: 'Allowed', artist: 'Artist', url: 'https://media.example/a.ogg', cover: '/img/personal-desktop/music-live.jpg', mime: 'audio/ogg', sourceUrl: 'https://example.com/a', licenseName: 'CC BY 4.0' }] }
   ];
 }
 
-test('normalizes three music sources without accepting unlicensed direct audio', () => {
+test('normalizes multiple netease sources without accepting unlicensed direct audio', () => {
   const sources = core.normalizeMusicSources({ sources: contractualSources().map(source => source.id === 'ambient' ? {
     ...source,
     tracks: [
@@ -22,38 +22,32 @@ test('normalizes three music sources without accepting unlicensed direct audio',
     ]
   } : source) });
 
-  assert.deepEqual(sources.map(source => source.id), ['qq', 'playable', 'ambient']);
+  assert.deepEqual(sources.map(source => source.id), ['netease', 'netease-rising', 'ambient']);
   assert.equal(sources[2].tracks.length, 1);
 });
 
-test('normalizes contractual sources in stable order when input is reordered', () => {
-  const [qq, playable, ambient] = contractualSources();
-  const sources = core.normalizeMusicSources({ sources: [ambient, qq, playable] });
+test('preserves the configured source order', () => {
+  const [netease, rising, ambient] = contractualSources();
+  const sources = core.normalizeMusicSources({ sources: [ambient, netease, rising] });
 
-  assert.deepEqual(sources.map(source => source.id), ['qq', 'playable', 'ambient']);
+  assert.deepEqual(sources.map(source => source.id), ['ambient', 'netease', 'netease-rising']);
 });
 
-test('rejects a source set missing a contractual source', () => {
+test('rejects a source set without a direct fallback source', () => {
   assert.deepEqual(core.normalizeMusicSources({ sources: contractualSources().slice(0, 2) }), []);
 });
 
-test('rejects duplicate contractual source IDs or kinds', () => {
-  const duplicateId = contractualSources();
-  duplicateId[2] = { ...duplicateId[2], id: 'playable' };
-  const duplicateKind = contractualSources();
-  duplicateKind[2] = { ...duplicateKind[2], kind: 'history' };
-
-  assert.deepEqual(core.normalizeMusicSources({ sources: duplicateId }), []);
-  assert.deepEqual(core.normalizeMusicSources({ sources: duplicateKind }), []);
+test('rejects a source set without any remote playlist source', () => {
+  assert.deepEqual(core.normalizeMusicSources({ sources: contractualSources().slice(2) }), []);
 });
 
-test('rejects a wrong contractual source ID or kind', () => {
-  const wrongId = contractualSources();
-  wrongId[1] = { ...wrongId[1], id: 'history' };
+test('rejects duplicate source IDs or unsupported kinds', () => {
+  const duplicateId = contractualSources();
+  duplicateId[2] = { ...duplicateId[2], id: 'netease' };
   const wrongKind = contractualSources();
-  wrongKind[1] = { ...wrongKind[1], kind: 'direct' };
+  wrongKind[2] = { ...wrongKind[2], kind: 'spotify' };
 
-  assert.deepEqual(core.normalizeMusicSources({ sources: wrongId }), []);
+  assert.deepEqual(core.normalizeMusicSources({ sources: duplicateId }), []);
   assert.deepEqual(core.normalizeMusicSources({ sources: wrongKind }), []);
 });
 
@@ -61,17 +55,23 @@ test('rejects direct tracks with a malformed audio MIME type', () => {
   const sources = contractualSources();
   sources[2] = { ...sources[2], tracks: [{ ...sources[2].tracks[0], mime: 'audio/' }] };
 
-  assert.deepEqual(core.normalizeMusicSources({ sources })[2].tracks, []);
+  assert.deepEqual(core.normalizeMusicSources({ sources }), []);
 });
 
 test('normalizes persisted player state against the available sources', () => {
   assert.deepEqual(core.normalizeMusicState({
     sourceId: 'ambient', trackIndex: 7, mode: 'shuffle', volume: 2,
     currentTime: -1, minimized: 1, closed: true, wantsPlayback: true
-  }, { ambient: 2 }), {
+}, { ambient: 2 }), {
     sourceId: 'ambient', trackIndex: 1, mode: 'shuffle', volume: 1,
     currentTime: 0, minimized: true, closed: true, wantsPlayback: true
   });
+});
+
+test('preserves the requested track index while a source has not loaded', () => {
+  const state = core.normalizeMusicState({ sourceId: 'netease', trackIndex: 5, currentTime: 42 }, { netease: 0, ambient: 3 });
+  assert.equal(state.trackIndex, 5);
+  assert.equal(state.currentTime, 42);
 });
 
 test('skips unavailable tracks for adjacent and repeat playback choices', () => {

@@ -1,4 +1,5 @@
 const API = 'https://commons.wikimedia.org/w/api.php';
+const USER_AGENT = 'UrioshBlog/1.0 (https://uriosh.com; personal blog daily scene widget)';
 const RASTER_FILE = /\.(?:jpe?g|png|webp)$/i;
 const REMOTE_HOSTS = new Set(['upload.wikimedia.org', 'commons.wikimedia.org', 'creativecommons.org']);
 const FALLBACKS = [
@@ -95,7 +96,7 @@ export async function fetchWithTimeout(fetcher, input, timeoutMs = UPSTREAM_TIME
     }, timeoutMs);
   });
   try {
-    const response = await Promise.race([fetcher(input, { signal: controller.signal }), timeout]);
+    const response = await Promise.race([fetcher(input, { signal: controller.signal, headers: { 'user-agent': USER_AGENT, accept: 'application/json' } }), timeout]);
     if (!response?.body) {
       finish();
       return response;

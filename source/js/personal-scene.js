@@ -149,8 +149,11 @@
       if (cache.has(dateKey)) return cache.get(dateKey);
       const { apiUrl, downloadUrl } = buildSceneUrls(dateKey);
       const response = await root.fetch(apiUrl);
-      if (!response.ok) throw new Error('Daily scene request failed');
-      const scene = core.normalizeDailyScenePayload(await response.json());
+      let scene = response.ok ? core.normalizeDailyScenePayload(await response.json()) : null;
+      if (!scene || scene.isFallback) {
+        const direct = await core.resolveDailySceneDirect(dateKey, root.fetch);
+        if (direct) scene = direct;
+      }
       if (!scene || scene.date !== dateKey) throw new Error('Invalid daily scene payload');
       const state = sceneAssetState(scene, downloadUrl);
       await preload(state.imageUrl);

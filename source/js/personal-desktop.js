@@ -158,12 +158,14 @@
     const render = () => {
       const calendar = core.buildMonthCalendar(visibleYear, visibleMonth, today);
       const showingToday = visibleYear === today.getFullYear() && visibleMonth === today.getMonth();
+      const weekdays = { MON: '一', TUE: '二', WED: '三', THU: '四', FRI: '五', SAT: '六', SUN: '日' };
       label.textContent = showingToday
-        ? `${visibleYear}/${visibleMonth + 1}/${Number(date.day)} ${date.weekday}`
-        : `${visibleYear}/${visibleMonth + 1}`;
+        ? `${visibleYear}年${visibleMonth + 1}月${Number(date.day)}日 星期${weekdays[date.weekday] || ''}`
+        : `${visibleYear}年${visibleMonth + 1}月`;
+      todayButton.hidden = showingToday;
       grid.replaceChildren(...calendar.cells.map(cell => {
         const day = document.createElement(cell.inMonth ? 'button' : 'span');
-        day.textContent = cell.inMonth ? String(cell.day) : '';
+        day.textContent = String(cell.day);
         day.className = `calendar-day${cell.inMonth ? '' : ' is-outside'}${cell.isToday ? ' is-today' : ''}`;
         if (cell.inMonth) {
           const key = `${cell.year}-${cell.monthIndex}-${cell.day}`;

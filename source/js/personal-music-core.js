@@ -6,11 +6,7 @@
   'use strict';
 
   const MODES = new Set(['order', 'shuffle', 'repeat-one']);
-  const REQUIRED_SOURCES = [
-    ['qq', 'qq'],
-    ['playable', 'history'],
-    ['ambient', 'direct']
-  ];
+  const SOURCE_KINDS = new Set(['qq', 'history', 'direct']);
 
   function isHttpsUrl(value) {
     try {
@@ -45,17 +41,15 @@
 
   function normalizeMusicSources(value) {
     const sourceList = Array.isArray(value?.sources) ? value.sources : [];
-    if (sourceList.length !== REQUIRED_SOURCES.length) return [];
+    if (!sourceList.length) return [];
 
-    const sourcesById = new Map(sourceList.map(source => [string(source?.id), source]));
-    if (sourcesById.size !== REQUIRED_SOURCES.length) return [];
-
-    const normalized = REQUIRED_SOURCES.map(([requiredId, requiredKind]) => {
-      const source = sourcesById.get(requiredId);
+    const seen = new Set();
+    const normalized = sourceList.map(source => {
       const id = string(source?.id);
       const label = string(source?.label);
       const kind = string(source?.kind);
-      if (!source || !label || kind !== requiredKind) return null;
+      if (!id || !label || !SOURCE_KINDS.has(kind) || seen.has(id)) return null;
+      seen.add(id);
       const playlistId = string(source.playlistId || source.playlist_id);
       const shareUrl = string(source.shareUrl || source.share_url);
       if (kind === 'qq' && (!/^\d{6,20}$/.test(playlistId) || !isHttpsUrl(shareUrl))) return null;
@@ -70,7 +64,10 @@
           : []
       };
     });
-    return normalized.every(Boolean) ? normalized : [];
+    if (!normalized.every(Boolean)) return [];
+    if (!normalized.some(source => source.kind === 'qq')) return [];
+    if (!normalized.some(source => source.kind === 'direct' && source.tracks.length)) return [];
+    return normalized;
   }
 
   function sourceLengthEntries(sourceLengths) {
@@ -87,7 +84,9 @@
       : (entries[0]?.[0] || '');
     const length = entries.find(([id]) => id === sourceId)?.[1] || 0;
     const requestedIndex = Number.isInteger(value.trackIndex) ? value.trackIndex : 0;
-    const trackIndex = length ? Math.min(Math.max(requestedIndex, 0), length - 1) : 0;
+    // A zero length means the source has not loaded yet; keep the requested index
+    // so it survives until the real track list arrives and can clamp it.
+    const trackIndex = length ? Math.min(Math.max(requestedIndex, 0), length - 1) : Math.max(requestedIndex, 0);
     const volumeValue = Number(value.volume);
     const currentTimeValue = Number(value.currentTime);
     return {

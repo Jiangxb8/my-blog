@@ -53,7 +53,7 @@ const model = {
   }],
   moments: [{ src: '/img/personal-desktop/moment-lake.webp', alt: '湖边的安静片刻' }],
   music: { sources: [
-    { id: 'qq', label: 'QQ音乐', kind: 'qq', playlistId: '4641294751', shareUrl: 'https://c6.y.qq.com/base/fcgi-bin/u?__=sgk12msraVev', tracks: [] },
+    { id: 'netease', label: '网易云热歌', kind: 'qq', playlistId: '3778678', shareUrl: 'https://music.163.com/playlist?id=3778678', tracks: [] },
     { id: 'playable', label: '可播放精选', kind: 'history', playlistId: '', shareUrl: '', tracks: [] },
     { id: 'ambient', label: '轻音乐', kind: 'direct', playlistId: '', shareUrl: '', tracks: [] }
   ], fallbackCover: '/img/personal-desktop/music-live.jpg' },
@@ -105,7 +105,7 @@ test('pairs the homepage music summary with random walk and exposes dock restore
 
   assert.match(html, /class="music-wander-pair"[\s\S]*data-music-summary[\s\S]*wander-object/);
   assert.match(html, /data-music-action="restore"/);
-  assert.match(html, />QQ音乐<[\s\S]*>可播放精选<[\s\S]*>轻音乐</);
+  assert.match(html, />网易云热歌<[\s\S]*>可播放精选<[\s\S]*>轻音乐</);
   assert.match(html, /role="tab"[^>]+aria-selected="true"/);
   assert.match(html, /role="tabpanel"/);
 });
@@ -123,7 +123,7 @@ test('renders the compact identity card as one about-page link', () => {
 
   assert.match(html, /<section class="identity-object desktop-object"[^>]*>[\s\S]*<a class="identity-link" href="\/about\/"[^>]*>[\s\S]*你好，我是 Uriosh。/);
   assert.match(html, /<a class="identity-link"[^>]*>[\s\S]*<span class="identity-avatar-frame">[\s\S]*class="identity-avatar"/);
-  assert.match(html, /class="identity-more"[^>]*>了解更多[\s\S]*ph-arrow-right/);
+  assert.match(html, /class="identity-chevron"[^>]*>[\s\S]*ph-caret-right/);
 });
 
 test('removes redundant homepage pills and arrow controls', () => {
@@ -156,7 +156,7 @@ test('renders calendar month navigation and a today action', () => {
 test('renders random walk in the former date slot and embeds the month calendar', () => {
   const html = renderHome(model);
 
-  assert.match(html, /<section class="wander-object desktop-object">[\s\S]*随机漫游[\s\S]*compass\.webp/);
+  assert.match(html, /<section class="wander-object desktop-object">[\s\S]*compass\.webp[\s\S]*随机漫游/);
   assert.match(html, /<section class="calendar-card desktop-object"/);
   assert.match(html, /data-calendar-grid/);
   assert.doesNotMatch(html, /class="date-disc/);
@@ -228,7 +228,7 @@ test('renders the confirmed upper pair and lower row in semantic order', () => {
   const latest = main.indexOf('latest-article');
   const projects = main.indexOf('项目与实验');
   const tools = main.indexOf('tools-portal');
-  const calendar = main.indexOf('CALENDAR');
+  const calendar = main.indexOf('日历');
   const moments = main.indexOf('查看片刻');
   const media = main.indexOf('music-wander-pair');
 
@@ -271,8 +271,8 @@ test('desktop and mobile pages reserve the expanded dock height below content', 
   const desktopDock = declarationsFor(musicCss, '.music-dock');
   assert.match(declarationsFor(musicCss, 'html[data-personal-desktop] body,\nhtml[data-personal-inner] body'), /padding-bottom:\s*calc\(156px \+ env\(safe-area-inset-bottom\)\);/);
   assert.match(desktopDock, /bottom:\s*max\(18px, env\(safe-area-inset-bottom\)\);/);
-  assert.match(musicCss, /@media \(min-width:\s*1280px\)[\s\S]*\.music-dock\s*\{[\s\S]*grid-template-columns:\s*minmax\(110px, auto\) minmax\(230px, 280px\) minmax\(210px, 1fr\) auto auto minmax\(220px, 300px\);[\s\S]*height:\s*112px;/);
-  assert.match(musicCss, /@media \(min-width:\s*1280px\)[\s\S]*\.music-source-tabs\s*\{[^}]*flex-wrap:\s*nowrap;/);
+  assert.match(musicCss, /@media \(min-width:\s*1280px\)[\s\S]*\.music-dock\s*\{[\s\S]*grid-template-columns:\s*minmax\(200px, 260px\) auto minmax\(120px, 1fr\) minmax\(180px, 260px\) auto auto;[\s\S]*height:\s*128px;/);
+  assert.match(musicCss, /@media \(min-width:\s*1280px\)[\s\S]*\.music-source-tabs\s*\{[^}]*flex-direction:\s*column;/);
   assert.match(musicCss, /@media \(min-width:\s*1280px\)[\s\S]*\.music-queue\s*\{[\s\S]*max-height:\s*82px;/);
   assert.match(musicCss, /@media \(max-width:\s*600px\)[\s\S]*html\[data-personal-desktop\] body,[\s\S]*padding-bottom:\s*calc\(116px \+ env\(safe-area-inset-bottom\)\);/);
 });
@@ -281,7 +281,7 @@ test('reduced motion neutralizes interactive translations without overriding sce
   const desktopFallback = reducedMotionBlock(desktopCss);
   const musicFallback = reducedMotionBlock(musicCss);
 
-  for (const selector of ['.today-scene:hover', '.icon-control:hover', '.scene-download-link,', '.identity-more,', '.identity-link:focus-visible', '.calendar-today:focus-visible']) {
+  for (const selector of ['.today-scene:hover', '.icon-control:hover', '.scene-download-link,', '.identity-chevron,', '.identity-link:focus-visible', '.calendar-today:focus-visible']) {
     assert.ok(desktopFallback.includes(selector), `missing reduced-motion fallback for ${selector}`);
   }
   assert.match(desktopFallback, /transform:\s*none\s*!important;/);
