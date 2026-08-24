@@ -33,6 +33,6 @@
     "hexo-wordcount": "^6.0.1"
   },
   "devDependencies": {
-    "wrangler": "^4.122.0"
+    "wrangler": "^4.125.0"
   }
 }
